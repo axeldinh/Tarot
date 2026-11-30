@@ -29,7 +29,11 @@ export function PlayerBadge({ seat, view, tricks }: PlayerBadgeProps): JSX.Eleme
     >
       <span className="name">
         {seat.name}
-        {view.dealer === seat.seat ? ' ●' : ''}
+        {view.dealer === seat.seat && (
+          <span className="dealer" title={t.table.dealer}>
+            {t.table.dealerTag}
+          </span>
+        )}
       </span>
       <span className="meta">
         {/* The bid only means anything while bidding is still open — once the

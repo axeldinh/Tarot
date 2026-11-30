@@ -10,6 +10,12 @@ export interface SoloGameApi extends GameApi {
   undo(): void;
 }
 
+/**
+ * The bots get names rather than seat numbers: "Margot leads" reads as a table,
+ * "Joueur 3 leads" reads as a form.
+ */
+export const BOT_NAMES: readonly string[] = ['Margot', 'Basile', 'Inès', 'Lucien'];
+
 const EMPTY: ClientState = { seat: null, token: null, view: null, session: null, rejection: null };
 
 /**
@@ -41,7 +47,7 @@ export function useSoloGame(config: GameConfig | null, resume: SavedGame | null)
     const created = createSoloGame({
       playerCount: config.playerCount,
       level: config.level,
-      names: [config.name],
+      names: [config.name, ...BOT_NAMES],
       seed: config.seed,
       trickPauseMs: TRICK_PAUSE_MS,
       chienRevealMs: CHIEN_REVEAL_MS,

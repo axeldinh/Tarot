@@ -108,6 +108,14 @@ several commits before anyone looked at its conclusion.
   (`Math.max`); it does not stack on top of it.
 - Hands are sorted for display inside the `Hand` component, in alternating suit colours
   (♠ ♥ ♣ ♦), then the atouts, then the Excuse.
+- **Cards are tall, 60 x 105** — tarot proportions, not bridge ones. The fan, trick and chien
+  rules in `styles.css` hard-code `105 / 60` and `1.75`; change them with `CARD_HEIGHT`.
+- **The two typefaces are bundled**, via `@fontsource/bodoni-moda` and `@fontsource/geist`,
+  latin subset and only the weights in use (imported in `main.tsx`). Never load a font from
+  Google Fonts or any CDN: that would break the offline invariant.
+- The live tally and the bouts tracker (`state/insight.ts`) are worked out from tricks played
+  face up and the player's own hand only — what anyone at a real table could count. Keep it
+  that way; it must never need anything a `PlayerView` does not carry.
 
 ## Open items
 

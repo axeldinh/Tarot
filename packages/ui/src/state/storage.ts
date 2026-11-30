@@ -6,6 +6,7 @@ import type { Lang } from '../i18n/index.ts';
 const KEY = 'tarot.session.v1';
 const LANG_KEY = 'tarot.lang.v1';
 const TABLE_KEY = 'tarot.table.v1';
+const PREFS_KEY = 'tarot.prefs.v1';
 
 export interface GameConfig {
   playerCount: PlayerCount;
@@ -152,5 +153,38 @@ export function loadLang(): Lang | null {
     return raw === 'fr' || raw === 'en' ? raw : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * What the setup screen was last left at, so a player who always plays four
+ * against confirmed bots under their own name does not set it all again.
+ */
+export interface SetupPrefs {
+  name: string;
+  playerCount: PlayerCount;
+  level: Level;
+}
+
+export function savePrefs(prefs: SetupPrefs): void {
+  try {
+    storage()?.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore.
+  }
+}
+
+export function loadPrefs(): Partial<SetupPrefs> {
+  try {
+    const raw = storage()?.getItem(PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<SetupPrefs>;
+    const out: Partial<SetupPrefs> = {};
+    if (typeof parsed.name === 'string' && parsed.name.trim()) out.name = parsed.name.slice(0, 16);
+    if ([3, 4, 5].includes(parsed.playerCount as number)) out.playerCount = parsed.playerCount as PlayerCount;
+    if (parsed.level === 'debutant' || parsed.level === 'normal' || parsed.level === 'confirme') out.level = parsed.level;
+    return out;
+  } catch {
+    return {};
   }
 }

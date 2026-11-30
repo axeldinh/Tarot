@@ -20,6 +20,7 @@ import { ScoreBreakdown } from '../src/components/ScoreBreakdown.tsx';
 import { Scoreboard } from '../src/components/Scoreboard.tsx';
 import { seatAnchor, seatPoint } from '../src/components/TrickArea.tsx';
 import { Toast } from '../src/components/Toast.tsx';
+import { Sheet } from '../src/components/Sheet.tsx';
 
 // Globals are off in this project, so the teardown is wired up by hand.
 afterEach(cleanup);
@@ -62,7 +63,7 @@ describe('the card faces', () => {
     const { container } = render(<CardFace card={0} width={30} />);
     const svg = container.querySelector('svg');
     expect(svg?.getAttribute('width')).toBe('30');
-    expect(svg?.getAttribute('height')).toBe('46');
+    expect(svg?.getAttribute('height')).toBe('52.5');
   });
 
   it('has a back that shows nothing at all', () => {
@@ -252,6 +253,17 @@ describe('the score breakdown', () => {
     expect(plain.container.textContent).not.toContain('Poignée');
   });
 
+  it('leads with what the hand did to this seat, and marks its row', () => {
+    const { container } = render(
+      <ScoreBreakdown result={result} session={session} onNext={() => {}} self={0} chien={parseHand('S2 H3')} />,
+    );
+    expect(screen.getByTestId('your-result').textContent).toContain('−72');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('B3 réussit sa Garde de 11');
+    expect(screen.getByRole('columnheader', { name: 'Cette donne' })).toBeTruthy();
+    expect(container.querySelector('tr.me td')?.textContent).toBe('Moi');
+    expect(container.querySelectorAll('.mini-cards svg[data-card]')).toHaveLength(2);
+  });
+
   it('says so plainly when everybody passed', () => {
     const onNext = vi.fn();
     render(<ScoreBreakdown result={null} session={session} onNext={onNext} />);
@@ -283,5 +295,24 @@ describe('the one-line reason', () => {
     rerender(<Toast message={null} onDone={onDone} />);
     expect(container.textContent).toBe('');
     vi.useRealTimers();
+  });
+});
+
+describe('the sheet', () => {
+  it('closes on Escape, on a tap outside, and from its own button', () => {
+    const onClose = vi.fn();
+    render(
+      <Sheet title="Menu" onClose={onClose}>
+        <p>inside</p>
+      </Sheet>,
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('inside'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 });

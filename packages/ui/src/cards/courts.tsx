@@ -1,163 +1,194 @@
 import type { JSX } from 'react';
-import { CAVALIER, DAME, ROI, VALET, type Suit } from '@tarot/engine';
-import { Pip } from './pips.tsx';
+import { CAVALIER, CLUBS, DAME, DIAMONDS, HEARTS, ROI, SPADES, VALET, type Suit } from '@tarot/engine';
 
 /**
- * Illustrated court figures, drawn from scratch as plain SVG geometry (no deck
- * artwork, nothing traced). Each rank has its own figure and attribute; each
- * suit adds its emblem, so all sixteen courts are told apart at a glance:
+ * Court figures, drawn from scratch as flat geometry (no deck artwork, nothing
+ * traced). Each is double-ended like a café playing card: one half-length
+ * figure, mirrored about the middle, so the card reads the same either way up
+ * in a hand or on the table.
  *
- *   King    crowned, bearded, ermine collar, sceptre
- *   Queen   coronet, long veil, flower
- *   Cavalier  helmeted rider on a rearing horse, lance and pennant
- *   Valet   feathered cap, tunic, halberd
+ *   Valet     feathered beret, sash, halberd
+ *   Cavalier  crested helmet, lance with pennant, and the horse's head — the
+ *             one figure only tarot has
+ *   Dame      diadem, necklace, a flower in hand
+ *   Roi       crown, beard, ermine collar, sceptre
  *
- * The art lives in the panel x 15..45, y 22..70, clear of the corner indices.
+ * Each suit dresses its figures in its own colours, so the sixteen courts are
+ * told apart at a glance. A half is authored in an 80 x 61.5 box; the card face
+ * places the whole 80 x 123 figure.
  */
 
-const SKIN = '#f2d5b4';
-const GOLD = '#d9a520';
-const GOLD_DARK = '#a87a10';
-const FUR = '#ffffff';
+export const FIGURE_WIDTH = 80;
+export const FIGURE_HEIGHT = 123;
 
-function King({ colour, cut }: { colour: string; cut: string }): JSX.Element {
+const MID = FIGURE_HEIGHT / 2;
+const SKIN = '#f1d9b8';
+const INK = '#1c1a17';
+const GOLD = '#c9962b';
+const STEEL = '#9aa3b2';
+const WOOD = '#8a5a2b';
+const CREAM = '#fbf7ec';
+
+interface Dress {
+  /** The robe. */
+  main: string;
+  /** The plastron, the cap, the plume. */
+  second: string;
+  /** Jewels, sash, flower. */
+  trim: string;
+  hair: string;
+}
+
+const DRESS: Record<Suit, Dress> = {
+  [HEARTS]: { main: '#c2381f', second: '#c9962b', trim: '#27408b', hair: '#8a5a2b' },
+  [DIAMONDS]: { main: '#c9962b', second: '#c2381f', trim: '#2f6b55', hair: '#1c1a17' },
+  [SPADES]: { main: '#27408b', second: '#1c1a17', trim: '#c9962b', hair: '#8a5a2b' },
+  [CLUBS]: { main: '#2f6b55', second: '#27408b', trim: '#c2381f', hair: '#d9b062' },
+};
+
+function Bust({ d }: { d: Dress }): JSX.Element {
   return (
-    <g>
-      {/* robe */}
-      <path d="M16 70 L16 61 C16 55 22 52 30 52 C38 52 44 55 44 61 L44 70 Z" fill={colour} />
-      {/* ermine collar with its tails */}
-      <path d="M19 57 Q30 65 41 57 L41 61 Q30 70 19 61 Z" fill={FUR} stroke={cut} strokeWidth={0.4} />
-      {[24, 30, 36].map((x) => (
-        <path key={x} d={`M${x} 62.5 l0.9 3 l-1.8 0 Z`} fill="#1b1b1b" />
+    <>
+      <path d="M8 61.5 C10 44 22 38 40 38 C58 38 70 44 72 61.5 Z" fill={d.main} />
+      <path d="M32 38.5 L40 58 L48 38.5 Z" fill={d.second} />
+    </>
+  );
+}
+
+function Head(): JSX.Element {
+  return (
+    <>
+      <rect x={36} y={29} width={8} height={10} fill={SKIN} />
+      <ellipse cx={40} cy={22} rx={8.5} ry={9.5} fill={SKIN} />
+    </>
+  );
+}
+
+function Face({ mouth = INK, eyesY = 22.5 }: { mouth?: string | null; eyesY?: number }): JSX.Element {
+  return (
+    <>
+      <circle cx={36.8} cy={eyesY} r={0.9} fill={INK} />
+      <circle cx={43.2} cy={eyesY} r={0.9} fill={INK} />
+      {mouth && <path d="M38 27 Q40 28.3 42 27" stroke={mouth} strokeWidth={0.8} fill="none" />}
+    </>
+  );
+}
+
+function ValetHalf({ d }: { d: Dress }): JSX.Element {
+  return (
+    <>
+      <Bust d={d} />
+      <path d="M16 52 L58 39.5 L60 43.5 L18 56 Z" fill={d.trim} />
+      <path d="M66 61.5 V18" stroke={WOOD} strokeWidth={1.6} />
+      <path d="M66 20 L74 23 L74 31 L66 28 Z M66 18 L68 12 L64 12 Z" fill={STEEL} />
+      <Head />
+      <path d="M31.5 23 Q31 13 40 13 Q49 13 48.5 23 Q47 17 40 17 Q33 17 31.5 23 Z" fill={d.hair} />
+      <path d="M29 16 Q38 4 52 11 Q50 16 29 16 Z" fill={d.second} />
+      <path d="M48 11 C54 4 62 4 64 8 C58 7 53 9 50 13 Z" fill={GOLD} />
+      <Face />
+    </>
+  );
+}
+
+function CavalierHalf({ d }: { d: Dress }): JSX.Element {
+  return (
+    <>
+      <Bust d={d} />
+      <circle cx={60} cy={47} r={5.5} fill={STEEL} />
+      {/* the horse's head beside its rider, mane behind */}
+      <path d="M2 61.5 L4 47 C4 39 10 33 17 34 L21 29 L22 35 C26 39 26 46 22 50 L21 61.5 Z" fill={WOOD} />
+      <path d="M17 34 C12 38 10 46 12 61.5 L8 61.5 C6 48 9 38 17 34 Z" fill={INK} />
+      <circle cx={18} cy={40} r={0.9} fill={CREAM} />
+      <path d="M12 48 L24 46" stroke={d.second} strokeWidth={1.2} />
+      <path d="M74 61.5 L68 8" stroke={INK} strokeWidth={1.2} />
+      <path d="M68.3 10 L77 13 L68.8 16 Z" fill={d.main} />
+      <Head />
+      <path d="M30.5 19 Q30.5 6 40 6 Q49.5 6 49.5 19 Z" fill={STEEL} />
+      <path d="M30 19 H50" stroke={INK} strokeWidth={0.9} />
+      <path d="M40 6 V19" stroke="#7d8696" strokeWidth={0.8} />
+      <path d="M45 8 C51 1 60 2 63 8 C57 6 51 8 47 11 Z" fill={d.second} />
+      <Face />
+    </>
+  );
+}
+
+function DameHalf({ d }: { d: Dress }): JSX.Element {
+  return (
+    <>
+      <Bust d={d} />
+      <path d="M30 24 C28 9 52 9 50 24 L52 37 Q46 33 45 27 L35 27 Q34 33 28 37 Z" fill={d.hair} />
+      <Head />
+      <path d="M35 38 Q40 43 45 38" stroke={GOLD} strokeWidth={1} fill="none" />
+      <circle cx={40} cy={42} r={1.3} fill={GOLD} />
+      <path d="M31.5 19 Q34 11 40 11 Q46 11 48.5 19 Q44 15 40 15.5 Q36 15 31.5 19 Z" fill={d.hair} />
+      <path d="M31 13.5 Q40 6 49 13.5" stroke={GOLD} strokeWidth={2.2} fill="none" />
+      <circle cx={40} cy={8.8} r={1.8} fill={d.trim} />
+      <Face mouth="#c2381f" />
+      <path d="M20 61.5 V48" stroke="#2f6b55" strokeWidth={1.2} />
+      {[
+        [20, 43],
+        [23.4, 45.6],
+        [22, 49.4],
+        [18, 49.4],
+        [16.6, 45.6],
+      ].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r={2.4} fill={d.trim} />
       ))}
-      {/* sceptre */}
-      <path d="M41.5 31 V62" stroke={GOLD_DARK} strokeWidth={1.3} />
-      <circle cx={41.5} cy={30} r={2.4} fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.5} />
-      {/* head, beard, face */}
-      <ellipse cx={30} cy={44.5} rx={6.8} ry={7.8} fill={SKIN} />
-      <path d="M23.2 44 C23 54 37 54 36.8 44 C34.5 48.5 25.5 48.5 23.2 44 Z" fill={colour} />
-      <path d="M27 51 H33" stroke={cut} strokeWidth={1} strokeLinecap="round" />
-      <circle cx={27.3} cy={43} r={0.9} fill="#1b1b1b" />
-      <circle cx={32.7} cy={43} r={0.9} fill="#1b1b1b" />
-      {/* crown */}
+      <circle cx={20} cy={46.8} r={1.6} fill={CREAM} />
+    </>
+  );
+}
+
+function RoiHalf({ d }: { d: Dress }): JSX.Element {
+  return (
+    <>
+      <Bust d={d} />
+      <path d="M18 46 Q40 36 62 46 L63 50.5 Q40 41 17 50.5 Z" fill={CREAM} />
+      {[
+        [26, 45.2],
+        [40, 41.5],
+        [54, 45.2],
+      ].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r={0.8} fill={INK} />
+      ))}
+      <path d="M64 61.5 L68 27" stroke={GOLD} strokeWidth={2} />
+      <circle cx={68.2} cy={24.5} r={3.2} fill={GOLD} />
+      <circle cx={68.2} cy={24.5} r={1.3} fill={d.trim} />
+      <Head />
+      <path d="M31.5 24 Q32 35 40 36 Q48 35 48.5 24 Q46 30.5 40 31 Q34 30.5 31.5 24 Z" fill={d.hair} />
+      <path d="M36.5 26.5 Q40 25 43.5 26.5 Q40 27.8 36.5 26.5 Z" fill={d.hair} />
       <path
-        d="M22.5 39.5 L22.5 29.5 L26.5 34 L30 27 L33.5 34 L37.5 29.5 L37.5 39.5 Z"
+        d="M30.5 15 L32 5 L36 10 L40 3 L44 10 L48 5 L49.5 15 Z"
         fill={GOLD}
-        stroke={GOLD_DARK}
-        strokeWidth={0.6}
+        stroke={INK}
+        strokeWidth={0.5}
       />
-      <circle cx={30} cy={36.5} r={1.4} fill={colour} />
-    </g>
+      <circle cx={40} cy={11.5} r={1.4} fill={d.trim} />
+      <Face mouth={null} eyesY={21.5} />
+    </>
   );
 }
 
-function Queen({ colour, cut }: { colour: string; cut: string }): JSX.Element {
-  return (
-    <g>
-      {/* veil falling behind the shoulders */}
-      <path d="M22.5 38 C18 46 19 58 16.5 66 L26 62 L26 44 Z" fill={colour} opacity={0.55} />
-      <path d="M37.5 38 C42 46 41 58 43.5 66 L34 62 L34 44 Z" fill={colour} opacity={0.55} />
-      {/* gown */}
-      <path d="M16 70 L18 61 C19 55 24 52 30 52 C36 52 41 55 42 61 L44 70 Z" fill={colour} />
-      <path d="M24 53.5 L30 62 L36 53.5" fill="none" stroke={GOLD} strokeWidth={1.1} />
-      <circle cx={30} cy={62} r={1.3} fill={GOLD} />
-      {/* head */}
-      <ellipse cx={30} cy={45} rx={6.2} ry={7.6} fill={SKIN} />
-      <path d="M23.6 43 C24 37 36 37 36.4 43 C33 40.5 27 40.5 23.6 43 Z" fill={colour} opacity={0.85} />
-      <circle cx={27.5} cy={45} r={0.85} fill="#1b1b1b" />
-      <circle cx={32.5} cy={45} r={0.85} fill="#1b1b1b" />
-      <path d="M28 49.8 Q30 51.3 32 49.8" fill="none" stroke={colour} strokeWidth={0.9} strokeLinecap="round" />
-      {/* coronet */}
-      <path
-        d="M23.5 38.5 C23.5 33 25.5 31 27 33.5 C28 29.5 32 29.5 33 33.5 C34.5 31 36.5 33 36.5 38.5 Z"
-        fill={GOLD}
-        stroke={GOLD_DARK}
-        strokeWidth={0.6}
-      />
-      <circle cx={30} cy={35.5} r={1.3} fill={cut} stroke={GOLD_DARK} strokeWidth={0.4} />
-      {/* flower held up */}
-      <path d="M40.5 69 V57" stroke="#3b7a3b" strokeWidth={1} />
-      {[0, 72, 144, 216, 288].map((a) => (
-        <ellipse
-          key={a}
-          cx={40.5}
-          cy={53.8}
-          rx={1.3}
-          ry={2}
-          fill={GOLD}
-          transform={`rotate(${a} 40.5 55.5) translate(0 -1.2)`}
-        />
-      ))}
-    </g>
-  );
-}
+const HALVES: Record<number, (props: { d: Dress }) => JSX.Element> = {
+  [VALET]: ValetHalf,
+  [CAVALIER]: CavalierHalf,
+  [DAME]: DameHalf,
+  [ROI]: RoiHalf,
+};
 
-function Cavalier({ colour, cut }: { colour: string; cut: string }): JSX.Element {
+/** The whole double-ended figure, in an 80 x 123 box. */
+export function Court({ rank, suit }: { rank: number; suit: Suit }): JSX.Element {
+  const Half = HALVES[rank] ?? ValetHalf;
+  const d = DRESS[suit];
   return (
     <g>
-      {/* lance with pennant */}
-      <path d="M19 70 L41 25" stroke={GOLD_DARK} strokeWidth={1.1} />
-      <path d="M41 25 L45 28.5 L38.5 29.5 Z" fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.4} />
-      {/* horse: neck, head, mane */}
-      <path
-        d="M27 70 C27 58 31 49 37 43 L38 35 L41.5 38 L44.5 46 C43.5 49 41.5 49.5 39.5 49 C37.5 55 38.5 62 42.5 70 Z"
-        fill={colour}
-      />
-      <path d="M37 43 C33 47 30 55 29.5 63" fill="none" stroke={cut} strokeWidth={1.3} strokeDasharray="1.6 1.4" />
-      <circle cx={40.5} cy={42} r={0.9} fill={cut} />
-      <path d="M38 35 L36.7 31.8 L40 34.2 Z" fill={colour} />
-      {/* rider: torso, plumed helmet */}
-      <path d="M16 70 L17 59 C18 54 22 52 25.5 52 C29 52 31 55 31 59 L31 70 Z" fill={colour} opacity={0.85} />
-      <path d="M20 56 L28 56" stroke={GOLD} strokeWidth={1} />
-      <ellipse cx={24} cy={47} rx={4.8} ry={5.6} fill={SKIN} />
-      <path d="M19 46 C19 38.5 29 38.5 29 46 L29 47.5 L19 47.5 Z" fill="#8a93a0" stroke="#5a6270" strokeWidth={0.5} />
-      <path d="M20 46.6 H28" stroke="#3b4048" strokeWidth={0.9} />
-      <path d="M24 39 C22 32 27 29 31 31 C28 31.5 27.5 34 28 38 Z" fill={GOLD} />
-    </g>
-  );
-}
-
-function Valet({ colour, cut }: { colour: string; cut: string }): JSX.Element {
-  return (
-    <g>
-      {/* halberd */}
-      <path d="M17.5 70 V30" stroke={GOLD_DARK} strokeWidth={1.2} />
-      <path d="M17.5 29 L21.5 34.5 L17.5 36 L14.5 34.5 Z" fill="#aab2bd" stroke="#6b7480" strokeWidth={0.4} />
-      {/* tunic with a chequered front */}
-      <path d="M20 70 L20 60 C20 55 25 52 30 52 C35 52 40 55 40 60 L40 70 Z" fill={colour} />
-      <path d="M26 56 H34 V70 H26 Z" fill={FUR} opacity={0.9} />
-      {[0, 1, 2].map((i) => (
-        <rect key={i} x={i % 2 ? 26 : 30} y={56 + i * 4.6} width={4} height={2.3} fill={colour} />
-      ))}
-      <path d="M20 60 C20 55 25 52 30 52 C35 52 40 55 40 60" fill="none" stroke={GOLD} strokeWidth={0.9} />
-      {/* face */}
-      <ellipse cx={30} cy={45.5} rx={6} ry={7} fill={SKIN} />
-      <circle cx={27.5} cy={45} r={0.85} fill="#1b1b1b" />
-      <circle cx={32.5} cy={45} r={0.85} fill="#1b1b1b" />
-      <path d="M28.2 49.2 Q30 50.5 31.8 49.2" fill="none" stroke={colour} strokeWidth={0.9} strokeLinecap="round" />
-      {/* soft cap and feather */}
-      <path d="M23 42 C22 34 33 31 38 37.5 C38 40 36.5 42 36 42.5 C31 40 27 40.5 23 42 Z" fill={colour} />
-      <path d="M23 42 H37" stroke={GOLD} strokeWidth={1.2} />
-      <path d="M36 37 C41 31 45 29.5 44.5 25.5 C41.5 28 38 30 34.5 34 Z" fill={GOLD} stroke={GOLD_DARK} strokeWidth={0.4} />
-    </g>
-  );
-}
-
-export function Court({ rank, suit, colour }: { rank: number; suit: Suit; colour: string }): JSX.Element {
-  const cut = 'var(--card-bg)';
-  const Figure = rank === ROI ? King : rank === DAME ? Queen : rank === CAVALIER ? Cavalier : Valet;
-  return (
-    <g>
-      <clipPath id={`court-clip-${rank}`}>
-        <rect x={15} y={22} width={30} height={48} rx={3} />
-      </clipPath>
-      <rect x={15} y={22} width={30} height={48} rx={3} fill={colour} opacity={0.09} />
-      <g clipPath={`url(#court-clip-${rank})`}>
-        <Figure colour={colour} cut={cut} />
+      <g>
+        <Half d={d} />
       </g>
-      <rect x={15} y={22} width={30} height={48} rx={3} fill="none" stroke={colour} strokeWidth={0.7} opacity={0.6} />
-      {/* the suit's emblem, top right of the panel */}
-      <Pip suit={suit} x={39.5} y={27.5} size={6.5} />
+      <g transform={`rotate(180 ${FIGURE_WIDTH / 2} ${MID})`}>
+        <Half d={d} />
+      </g>
+      <path d={`M6 ${MID} H74`} stroke={GOLD} strokeWidth={0.8} />
     </g>
   );
 }

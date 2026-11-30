@@ -1,15 +1,18 @@
 import type { JSX } from 'react';
-import { Bid, type HandResult } from '@tarot/engine';
+import { Bid, type Card, type HandResult } from '@tarot/engine';
 import type { SessionSnapshot } from '@tarot/net';
+import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { bidLabel, formatPoints, formatSigned } from '../state/labels.ts';
-
-const DOT = '\u00b7';
 
 export interface ScoreBreakdownProps {
   result: HandResult | null;
   session: SessionSnapshot;
   onNext(): void;
+  /** This device's seat, so the screen can lead with what the hand cost it. */
+  self?: number | null;
+  /** The chien, when it was turned face up for everyone during the hand. */
+  chien?: readonly Card[];
 }
 
 function Line({ label, value, total }: { label: string; value: string; total?: boolean }): JSX.Element {
@@ -24,9 +27,11 @@ function Line({ label, value, total }: { label: string; value: string; total?: b
 /**
  * The screen people argue over, so every number that went into the score is on
  * it: points, bouts, target, difference, multiplier, each bonus, and who pays
- * whom. Nothing is rolled up.
+ * whom. Nothing is rolled up. It opens on the one number a player looks for
+ * first — what this hand did to them — and keeps "next hand" in reach however
+ * long the breakdown runs.
  */
-export function ScoreBreakdown({ result, session, onNext }: ScoreBreakdownProps): JSX.Element {
+export function ScoreBreakdown({ result, session, onNext, self = null, chien = [] }: ScoreBreakdownProps): JSX.Element {
   const { t } = useI18n();
   const name = (seat: number): string => session.seats[seat]?.name ?? `#${seat + 1}`;
 
@@ -46,18 +51,47 @@ export function ScoreBreakdown({ result, session, onNext }: ScoreBreakdownProps)
     result.partner !== null && result.partner !== result.taker
       ? t.score.withPartner(name(result.partner))
       : t.score.alone;
+  const mine = self !== null ? result.deltas[self] : undefined;
+  const contract = bidLabel(result.contract as Bid, t);
 
   return (
     <div className="screen" data-testid="score-breakdown">
-      <h2>{t.score.heading}</h2>
-      <p className="muted">
-        {t.score.takerLabel(name(result.taker))} · {bidLabel(result.contract as Bid, t)} ·{' '}
-        {partner}
+      <h2>
+        {t.score.sentence(
+          name(result.taker),
+          contract,
+          result.made,
+          formatPoints(Math.abs(result.diff)),
+          self !== null && self === result.taker,
+        )}
+      </h2>
+      <p className="muted" style={{ margin: 0 }}>
+        {t.score.takerLabel(name(result.taker))} · {contract} · {partner}
       </p>
+
+      {mine !== undefined && (
+        <div className="result-hero" data-testid="your-result">
+          <span className="muted">{t.score.forYou}</span>
+          <span className={`amount ${mine > 0 ? 'pos' : mine < 0 ? 'neg' : ''}`}>{formatSigned(mine)}</span>
+        </div>
+      )}
 
       <div className={`verdict ${result.made ? 'made' : 'failed'}`}>
         {result.made ? t.score.made : t.score.failed}
       </div>
+
+      {chien.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <div className="muted" style={{ marginBottom: 4 }}>
+            {t.score.chien}
+          </div>
+          <div className="mini-cards">
+            {chien.map((card) => (
+              <CardFace key={card} card={card} width={30} />
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="lines">
         <Line label={t.score.points} value={formatPoints(result.takerPoints)} />
@@ -88,9 +122,16 @@ export function ScoreBreakdown({ result, session, onNext }: ScoreBreakdownProps)
 
       <h3>{t.score.deltas}</h3>
       <table className="scores">
+        <thead>
+          <tr>
+            <th scope="col">{t.score.player}</th>
+            <th scope="col">{t.score.thisHand}</th>
+            <th scope="col">{t.score.total2}</th>
+          </tr>
+        </thead>
         <tbody>
           {result.deltas.map((delta, seat) => (
-            <tr key={seat}>
+            <tr key={seat} className={seat === self ? 'me' : undefined}>
               <td>{name(seat)}</td>
               <td className={delta > 0 ? 'pos' : delta < 0 ? 'neg' : ''}>{formatSigned(delta)}</td>
               <td>{formatSigned(session.totals[seat] ?? 0)}</td>
@@ -99,8 +140,8 @@ export function ScoreBreakdown({ result, session, onNext }: ScoreBreakdownProps)
         </tbody>
       </table>
 
-      <div className="stack" style={{ marginTop: 20 }}>
-        <button type="button" className="primary" onClick={onNext}>
+      <div className="sticky-actions">
+        <button type="button" className="primary" style={{ width: '100%' }} onClick={onNext}>
           {t.score.next}
         </button>
       </div>

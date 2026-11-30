@@ -13,18 +13,21 @@ import {
   type Card,
   type Suit,
 } from '@tarot/engine';
-import { Court } from './courts.tsx';
-import { Pip, SUIT_COLOUR, SUIT_SYMBOL } from './pips.tsx';
+import { Court, FIGURE_HEIGHT, FIGURE_WIDTH } from './courts.tsx';
+import { Pip, SUIT_COLOUR } from './pips.tsx';
+import { ExcuseScene, SCENE_HEIGHT, SCENE_WIDTH, TrumpScene } from './trumps.tsx';
 
 /**
  * Card faces drawn from scratch: no deck artwork, nothing traced, no image
- * files. Every card is geometry, so the whole 78-card deck costs a few hundred
- * bytes, scales to any screen without blurring, and carries no licence.
+ * files. Every card is geometry, so the whole 78-card deck costs a few
+ * kilobytes, scales to any screen without blurring, and carries no licence.
  *
- * Two things drive the layout. The corner index is the only part of a card that
- * survives being fanned, so it is large and always present. The middle of the
- * card is only ever read at full size — in the trick, in the chien — so it can
- * afford the classic pip arrangement and a drawn figure for the courts.
+ * The cards are tall, the shape of a real tarot deck rather than a bridge
+ * deck. Two things drive the layout. The corner index is the only part of a
+ * card that survives being fanned, so it is large, set in the deck's serif and
+ * always present. The middle of the card is only ever read at full size — in
+ * the trick, in the chien — so it carries the pips, a double-ended figure for
+ * the courts, and an illustrated scene under an arch for each trump.
  */
 
 const COURT_LETTERS: Record<number, string> = {
@@ -35,10 +38,21 @@ const COURT_LETTERS: Record<number, string> = {
 };
 
 export const CARD_WIDTH = 60;
-export const CARD_HEIGHT = 92;
+export const CARD_HEIGHT = 105;
 
 /** Half-way down the card: pips below this line are drawn upside down. */
-const MIDLINE = 46;
+const MIDLINE = CARD_HEIGHT / 2;
+
+/** Where a trump's scene sits: an arch 45.6 wide, from y=18 to y=87. */
+const SCENE_SCALE = 0.6;
+const SCENE_X = (CARD_WIDTH - SCENE_WIDTH * SCENE_SCALE) / 2;
+const SCENE_Y = 18;
+const ARCH = `M0 ${SCENE_HEIGHT} V${SCENE_WIDTH / 2} A${SCENE_WIDTH / 2} ${SCENE_WIDTH / 2} 0 0 1 ${SCENE_WIDTH} ${SCENE_WIDTH / 2} V${SCENE_HEIGHT} Z`;
+
+/** Where a court's figure sits: centred, nearly the full width of the card. */
+const FIGURE_SCALE = 0.6;
+const FIGURE_X = (CARD_WIDTH - FIGURE_WIDTH * FIGURE_SCALE) / 2;
+const FIGURE_Y = (CARD_HEIGHT - FIGURE_HEIGHT * FIGURE_SCALE) / 2;
 
 export interface CardFaceProps {
   card: Card;
@@ -47,40 +61,34 @@ export interface CardFaceProps {
   className?: string;
 }
 
-function cornerIndex(card: Card): string {
-  if (isExcuse(card)) return '★';
-  if (isTrump(card)) return String(rankOf(card));
-  const rank = rankOf(card);
-  return COURT_LETTERS[rank] ?? String(rank);
-}
-
-/** A small diamond marks the Petit, the 21 and the Excuse. */
-function BoutMark(): JSX.Element {
-  return <path d="M48 8 L52 13 L48 18 L44 13 Z" fill="var(--bout)" />;
+/**
+ * The gold seal on the Petit, the 21 and the Excuse, top right where the
+ * index is not: a bout is told apart in a fan before its number is read.
+ */
+function BoutSeal(): JSX.Element {
+  return (
+    <>
+      <path d="M51.5 5.2 a4.3 4.3 0 1 0 0.01 0 Z" fill="var(--bout)" />
+      <Star cx={51.5} cy={9.5} r={2.4} fill="var(--card-bg)" />
+    </>
+  );
 }
 
 /**
- * The index and suit glyph in the top-left, repeated upside down in the
- * bottom-right by rotating a copy about the middle of the card — which is
- * exactly how a real card is printed.
+ * The index top-left, repeated upside down bottom-right by rotating a copy
+ * about the middle of the card — which is exactly how a real card is printed.
  */
-function Corners({
-  index,
-  symbol,
-  colour,
-}: {
-  index: string;
-  symbol: string;
-  colour: string;
-}): JSX.Element {
+function Corners({ index, colour, suit }: { index: string | null; colour: string; suit?: Suit }): JSX.Element {
   const pair = (
     <>
-      <text x={10} y={17} className="card-index" fill={colour}>
-        {index}
-      </text>
-      <text x={10} y={27} className="card-index-suit" fill={colour}>
-        {symbol}
-      </text>
+      {index !== null ? (
+        <text x={8.5} y={14.5} className="card-index" fill={colour}>
+          {index}
+        </text>
+      ) : (
+        <Star cx={8.5} cy={10.5} r={4.6} fill={colour} />
+      )}
+      {suit !== undefined && <Pip suit={suit} x={8.5} y={21.5} size={7} />}
     </>
   );
   return (
@@ -94,7 +102,8 @@ function Corners({
 /**
  * Where the pips go on a numbered card, in the traditional arrangement: the
  * ace alone and large, 2-3 down the middle, 4-10 in columns with the spare
- * pips filling the gaps.
+ * pips filling the gaps. Authored on a 92-high card and stretched to the tall
+ * one about its middle.
  */
 const PIP_LAYOUT: Record<number, ReadonlyArray<readonly [number, number]>> = {
   1: [[30, 46]],
@@ -173,37 +182,39 @@ const PIP_LAYOUT: Record<number, ReadonlyArray<readonly [number, number]>> = {
 };
 
 function pipSize(rank: number): number {
-  if (rank === 1) return 26;
-  return rank >= 9 ? 10 : 12.5;
+  if (rank === 1) return 30;
+  return rank >= 9 ? 11 : 13.5;
 }
 
 function Pips({ suit, rank }: { suit: Suit; rank: number }): JSX.Element {
   const size = pipSize(rank);
   return (
     <>
-      {(PIP_LAYOUT[rank] ?? []).map(([x, y], i) => (
-        <Pip key={i} suit={suit} x={x} y={y} size={size} flip={y > MIDLINE} />
-      ))}
+      {(PIP_LAYOUT[rank] ?? []).map(([x, y], i) => {
+        const tall = MIDLINE + (y - 46) * 1.25;
+        return <Pip key={i} suit={suit} x={x} y={tall} size={size} flip={tall > MIDLINE} />;
+      })}
     </>
   );
 }
 
-/**
- * Trumps carry their strength as colour: a pale tile at atout 1 darkening
- * steadily to atout 21, so which of two trumps is the bigger is visible before
- * the numbers are read.
- */
-function trumpTile(rank: number): { fill: string; ink: string } {
-  const lightness = 86 - (rank - 1) * 2.2;
-  return {
-    fill: `hsl(232 45% ${lightness.toFixed(1)}%)`,
-    ink: lightness < 62 ? '#ffffff' : 'hsl(232 55% 26%)',
-  };
+/** A scene clipped to the arch, with a fine rule round it. */
+function Arch({ children }: { children: JSX.Element }): JSX.Element {
+  return (
+    <g transform={`translate(${SCENE_X} ${SCENE_Y}) scale(${SCENE_SCALE})`}>
+      <clipPath id="card-arch">
+        <path d={ARCH} />
+      </clipPath>
+      <g clipPath="url(#card-arch)">{children}</g>
+      <path d={ARCH} fill="none" stroke="var(--card-edge)" strokeWidth={1.6} />
+    </g>
+  );
 }
 
 export function CardFace({ card, width = CARD_WIDTH, className }: CardFaceProps): JSX.Element {
   const height = (width / CARD_WIDTH) * CARD_HEIGHT;
   const label = cardId(card);
+  const bout = isBout(card);
   const shared = {
     className,
     width,
@@ -217,50 +228,29 @@ export function CardFace({ card, width = CARD_WIDTH, className }: CardFaceProps)
   if (isExcuse(card)) {
     return (
       <svg {...shared}>
-        <Frame fill="var(--excuse-bg)" stroke="var(--excuse-ink)" />
-        <Corners index={'★'} symbol={'✻'} colour="var(--excuse-ink)" />
-        <g opacity={0.25}>
-          {Array.from({ length: 8 }, (_, i) => {
-            const a = (Math.PI / 4) * i;
-            return (
-              <path
-                key={i}
-                d={`M${30 + 18 * Math.cos(a)} ${46 + 18 * Math.sin(a)} L${30 + 23 * Math.cos(a)} ${46 + 23 * Math.sin(a)}`}
-                stroke="var(--excuse-ink)"
-                strokeWidth={1.6}
-                strokeLinecap="round"
-              />
-            );
-          })}
-        </g>
-        <Star cx={30} cy={46} r={15} fill="var(--excuse-ink)" />
-        {/* Below the upside-down index rather than beside it: centred at y=80
-            the last letter ran into the corner glyph. */}
-        <text x={30} y={85.5} className="card-name" fill="var(--excuse-ink)">
+        <Frame fill="var(--excuse-bg)" bout />
+        <Arch>
+          <ExcuseScene />
+        </Arch>
+        <Corners index="★" colour="var(--excuse-ink)" />
+        <text x={30} y={97} className="card-name" fill="var(--excuse-ink)">
           EXCUSE
         </text>
-        <BoutMark />
+        <BoutSeal />
       </svg>
     );
   }
 
   if (isTrump(card)) {
     const rank = rankOf(card);
-    const { fill, ink } = trumpTile(rank);
     return (
       <svg {...shared}>
-        <Frame fill="var(--trump-bg)" stroke="var(--trump-ink)" />
-        <Corners index={String(rank)} symbol={'✦'} colour="var(--trump-ink)" />
-        {/* No caption under the tile: at atout 10 and above it collided with
-            the upside-down index in the corner. The tile and the corner glyph
-            already say "trump" on their own. */}
-        <rect x={13} y={23} width={34} height={46} rx={4} fill={fill} />
-        <text x={30} y={54} className="card-trump-number" fill={ink}>
-          {rank}
-        </text>
-        {rank === 21 && <Laurel />}
-        {rank === 1 && <Bateleur />}
-        {isBout(card) && <BoutMark />}
+        <Frame fill="var(--trump-bg)" bout={bout} />
+        <Arch>
+          <TrumpScene rank={rank} />
+        </Arch>
+        <Corners index={String(rank)} colour="var(--trump-ink)" />
+        {bout && <BoutSeal />}
       </svg>
     );
   }
@@ -268,47 +258,46 @@ export function CardFace({ card, width = CARD_WIDTH, className }: CardFaceProps)
   const suit = suitOf(card) as Suit;
   const rank = rankOf(card);
   const colour = SUIT_COLOUR[suit];
-  const isCourt = rank in COURT_LETTERS;
+  const letter = COURT_LETTERS[rank];
 
   return (
     <svg {...shared}>
-      <Frame fill="var(--card-bg)" stroke="var(--card-edge)" />
-      <Corners index={cornerIndex(card)} symbol={SUIT_SYMBOL[suit]} colour={colour} />
-      {isCourt ? (
-        <>
-          <Court rank={rank} suit={suit} colour={colour} />
-          <Pip suit={suit} x={30} y={80} size={11} />
-        </>
+      <Frame fill="var(--card-bg)" />
+      {letter !== undefined ? (
+        <g transform={`translate(${FIGURE_X} ${FIGURE_Y}) scale(${FIGURE_SCALE})`}>
+          <Court rank={rank} suit={suit} />
+        </g>
       ) : (
         <Pips suit={suit} rank={rank} />
       )}
+      <Corners index={letter ?? String(rank)} colour={colour} suit={suit} />
     </svg>
   );
 }
 
-function Frame({ fill, stroke }: { fill: string; stroke: string }): JSX.Element {
+function Frame({ fill, bout = false }: { fill: string; bout?: boolean }): JSX.Element {
   return (
     <>
       <rect
-        x={1}
-        y={1}
-        width={CARD_WIDTH - 2}
-        height={CARD_HEIGHT - 2}
+        x={0.75}
+        y={0.75}
+        width={CARD_WIDTH - 1.5}
+        height={CARD_HEIGHT - 1.5}
         rx={5}
         fill={fill}
-        stroke={stroke}
-        strokeWidth={1.5}
+        stroke="var(--card-edge)"
+        strokeWidth={1.2}
       />
       <rect
-        x={4}
-        y={4}
-        width={CARD_WIDTH - 8}
-        height={CARD_HEIGHT - 8}
-        rx={3}
+        x={3}
+        y={3}
+        width={CARD_WIDTH - 6}
+        height={CARD_HEIGHT - 6}
+        rx={3.4}
         fill="none"
-        stroke={stroke}
-        strokeWidth={0.6}
-        opacity={0.35}
+        stroke={bout ? 'var(--bout)' : 'var(--card-edge)'}
+        strokeWidth={bout ? 1.3 : 0.6}
+        opacity={bout ? 1 : 0.5}
       />
     </>
   );
@@ -324,8 +313,13 @@ function Star({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: st
   return <polygon points={points.join(' ')} fill={fill} />;
 }
 
+/** The back: a lattice in cream on cobalt, an oval medallion with a star. */
 export function CardBack({ width = CARD_WIDTH, className }: { width?: number; className?: string }): JSX.Element {
   const height = (width / CARD_WIDTH) * CARD_HEIGHT;
+  const lines: string[] = [];
+  for (let k = -CARD_HEIGHT; k < CARD_WIDTH + CARD_HEIGHT; k += 6) {
+    lines.push(`M${k} 0 L${k + CARD_HEIGHT} ${CARD_HEIGHT}`, `M${k} ${CARD_HEIGHT} L${k + CARD_HEIGHT} 0`);
+  }
   return (
     <svg
       className={className}
@@ -334,58 +328,14 @@ export function CardBack({ width = CARD_WIDTH, className }: { width?: number; cl
       viewBox={`0 0 ${CARD_WIDTH} ${CARD_HEIGHT}`}
       aria-hidden="true"
     >
-      <Frame fill="var(--back-bg)" stroke="var(--back-edge)" />
-      <path
-        d={`M6 ${CARD_HEIGHT / 2} L${CARD_WIDTH / 2} 6 L${CARD_WIDTH - 6} ${CARD_HEIGHT / 2} L${CARD_WIDTH / 2} ${CARD_HEIGHT - 6} Z`}
-        fill="none"
-        stroke="var(--back-edge)"
-        strokeWidth={1}
-        opacity={0.7}
-      />
+      <rect x={0.75} y={0.75} width={CARD_WIDTH - 1.5} height={CARD_HEIGHT - 1.5} rx={5} fill="var(--back-bg)" />
+      <clipPath id="card-back-lattice">
+        <rect x={4} y={4} width={CARD_WIDTH - 8} height={CARD_HEIGHT - 8} rx={3} />
+      </clipPath>
+      <path d={lines.join(' ')} stroke="var(--back-edge)" strokeWidth={0.6} opacity={0.45} clipPath="url(#card-back-lattice)" />
+      <rect x={4} y={4} width={CARD_WIDTH - 8} height={CARD_HEIGHT - 8} rx={3} fill="none" stroke="var(--back-edge)" strokeWidth={0.8} />
+      <ellipse cx={CARD_WIDTH / 2} cy={CARD_HEIGHT / 2} rx={14} ry={9} fill="var(--card-bg)" />
+      <Star cx={CARD_WIDTH / 2} cy={CARD_HEIGHT / 2} r={6} fill="var(--back-bg)" />
     </svg>
-  );
-}
-
-/** The 21, the World: its number sits inside a laurel wreath. */
-function Laurel(): JSX.Element {
-  const leaves = Array.from({ length: 9 }, (_, i) => 28 + (i * 124) / 8);
-  const side = (flip: boolean): JSX.Element => (
-    <g transform={flip ? 'translate(60 0) scale(-1 1)' : undefined}>
-      {leaves.map((deg) => {
-        const a = (deg * Math.PI) / 180;
-        const x = 30 + 17 * Math.cos(Math.PI - a);
-        const y = 46 + 17 * Math.sin(Math.PI - a) * 1.15;
-        return (
-          <ellipse
-            key={deg}
-            cx={x}
-            cy={y}
-            rx={1.2}
-            ry={2.8}
-            fill="#e2b93b"
-            transform={`rotate(${deg - 90 + 180} ${x} ${y})`}
-          />
-        );
-      })}
-    </g>
-  );
-  return (
-    <g opacity={0.95}>
-      {side(false)}
-      {side(true)}
-      <path d="M26 71 Q30 73.5 34 71" fill="none" stroke="#c0392b" strokeWidth={1.2} />
-    </g>
-  );
-}
-
-/** The Petit, atout 1, the Bateleur: a juggler's wide-brimmed hat over the number. */
-function Bateleur(): JSX.Element {
-  return (
-    <g>
-      <ellipse cx={30} cy={37} rx={9} ry={2.4} fill="#e2b93b" stroke="#a87a10" strokeWidth={0.5} />
-      <path d="M24.5 36.5 C24.5 29 35.5 29 35.5 36.5 Z" fill="#e2b93b" stroke="#a87a10" strokeWidth={0.5} />
-      <path d="M24.8 35 H35.2" stroke="#c0392b" strokeWidth={1.2} />
-      <path d="M30 28.5 C33 25.5 36.5 27.5 36 30" fill="none" stroke="#c0392b" strokeWidth={1} />
-    </g>
   );
 }

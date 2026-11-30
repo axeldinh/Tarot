@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type JSX } from 'react';
-import { sortHand, type Card } from '@tarot/engine';
+import { cardId, sortHand, type Card } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
 
@@ -97,7 +97,7 @@ export function Hand({
               type="button"
               className={classes}
               aria-disabled={choosing && !can}
-              aria-label={isFromChien ? t.ecart.fromChien : undefined}
+              aria-label={isFromChien ? `${cardId(card)} · ${t.ecart.fromChien}` : undefined}
               data-card={card}
               style={
                 {
