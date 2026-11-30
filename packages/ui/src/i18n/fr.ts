@@ -328,6 +328,9 @@ export const fr = {
     largeCardsHint: 'Pour lire sa main de plus loin.',
     fourColour: 'Jeu à quatre couleurs',
     fourColourHint: 'Trèfle en vert, carreau en orange.',
+    betterHands: 'Meilleures donnes',
+    betterHandsHint:
+      'En solo, les cartes vous sont données un peu plus favorablement que le hasard. Les statistiques ne comptent pas ces parties. Prend effet à la prochaine partie.',
     leftHanded: 'Disposition gaucher',
     leftHandedHint: 'Inverse les boutons d’action : le principal passe sous le pouce gauche.',
     keepAwake: 'Garder l’écran allumé',

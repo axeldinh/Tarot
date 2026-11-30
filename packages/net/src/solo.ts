@@ -15,6 +15,8 @@ export interface SoloOptions {
   seed: number;
   dealer?: number;
   rules?: Partial<Rules>;
+  /** Deal the human better hands than chance would. Solo only, and off by default. */
+  betterHands?: boolean;
   botDelayMs?: number | 'natural';
   /** Time the last trick is left on the table before the next one starts. */
   trickPauseMs?: number;
@@ -40,6 +42,12 @@ export interface SoloGame {
  * multiplayer a swap rather than a rewrite — and it means solo play exercises
  * the table code every time somebody plays a hand.
  */
+/**
+ * How many shuffles are drawn and the best kept for the human. Six is a clear
+ * lean, not a guarantee: most deals are still ordinary.
+ */
+export const BETTER_HANDS_TRIES = 6;
+
 export function createSoloGame(options: SoloOptions): SoloGame {
   const seat = options.seat ?? 0;
   const seats: SeatSpec[] = Array.from({ length: options.playerCount }, (_, i) => ({
@@ -58,6 +66,7 @@ export function createSoloGame(options: SoloOptions): SoloGame {
     seed: options.seed,
     ...(options.dealer === undefined ? {} : { dealer: options.dealer }),
     ...(options.rules ? { rules: options.rules } : {}),
+    ...(options.betterHands ? { favour: { seats: [seat], tries: BETTER_HANDS_TRIES } } : {}),
     allowUndo: true,
     ...(options.initialSession ? { initialSession: options.initialSession } : {}),
     botDelayMs: options.botDelayMs ?? 'natural',

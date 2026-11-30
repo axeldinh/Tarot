@@ -74,6 +74,7 @@ export function SettingsScreen({ onBack }: { onBack(): void }): JSX.Element {
           ))}
         </div>
         <Toggle label={t.settings.confirmPlay} hint={t.settings.confirmPlayHint} {...flag('confirmPlay')} />
+        <Toggle label={t.settings.betterHands} hint={t.settings.betterHandsHint} {...flag('betterHands')} />
       </div>
 
       <h3>{t.settings.display}</h3>

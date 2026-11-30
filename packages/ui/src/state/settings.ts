@@ -23,6 +23,8 @@ export interface Settings {
   haptics: boolean;
   /** Mirrors the action buttons for a phone held in the left hand. */
   leftHanded: boolean;
+  /** Solo only: deal the human better hands than chance. Fixed for a game when it starts. */
+  betterHands: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: false,
   haptics: false,
   leftHanded: false,
+  betterHands: false,
 };
 
 const KEY = 'tarot.settings.v1';
@@ -62,6 +65,7 @@ export function loadSettings(): Settings {
       sound: flag(parsed.sound, DEFAULT_SETTINGS.sound),
       haptics: flag(parsed.haptics, DEFAULT_SETTINGS.haptics),
       leftHanded: flag(parsed.leftHanded, DEFAULT_SETTINGS.leftHanded),
+      betterHands: flag(parsed.betterHands, DEFAULT_SETTINGS.betterHands),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

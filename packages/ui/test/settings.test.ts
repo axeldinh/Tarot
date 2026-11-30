@@ -5,6 +5,18 @@ import { codeFromLink, inviteLink } from '../src/screens/LobbyScreen.tsx';
 
 afterEach(() => localStorage.clear());
 
+describe('the better-hands setting', () => {
+  it('is off by default, for old saves, and for junk', () => {
+    expect(DEFAULT_SETTINGS.betterHands).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ pace: 'fast' }));
+    expect(loadSettings().betterHands).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ betterHands: 'yes' }));
+    expect(loadSettings().betterHands).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ betterHands: true }));
+    expect(loadSettings().betterHands).toBe(true);
+  });
+});
+
 describe('the settings', () => {
   it('start from the defaults and come back as they were saved', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
@@ -17,6 +29,7 @@ describe('the settings', () => {
       sound: true,
       haptics: true,
       leftHanded: true,
+      betterHands: true,
     } as const;
     saveSettings(saved);
     expect(loadSettings()).toEqual(saved);

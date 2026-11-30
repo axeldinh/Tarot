@@ -16,6 +16,8 @@ export interface GameConfig {
   seed: number;
   /** The table's pace, fixed for the game when it is dealt. Older saves have none: normal. */
   pace?: Pace;
+  /** Dealt with the better-hands setting on. Fixed for the game; older saves have none: off. */
+  betterHands?: boolean;
 }
 
 export interface SavedGame {

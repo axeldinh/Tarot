@@ -234,7 +234,7 @@ describe('limits', () => {
   });
 
   it('rate-limits a flooding socket without touching the others', () => {
-    let t = 0;
+    const t = 0;
     const room = new TableRoom({ rateBurst: 10, ratePerSecond: 5, now: () => t });
     const host = new FakeSocket();
     room.join(host, 'host');

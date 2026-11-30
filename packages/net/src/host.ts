@@ -4,6 +4,7 @@ import {
   isTerminal,
   playerView,
   type Action,
+  type Favour,
   type GameState,
   type PlayerCount,
   type PlayerView,
@@ -27,6 +28,8 @@ export interface HostOptions {
   seed: number;
   dealer?: number;
   rules?: Partial<Rules>;
+  /** Solo only: lean every deal towards these seats. A table never sets it. */
+  favour?: Favour;
   /** Solo only. Table play must never let a player take a card back. */
   allowUndo?: boolean;
   /** Wait this long before a bot moves. Set 0 in tests. */
@@ -158,6 +161,7 @@ export class GameHost {
       dealer: this.session.dealer,
       seed: this.options.seed + this.session.handsDealt * 7919,
       ...(this.options.rules ? { rules: this.options.rules } : {}),
+      ...(this.options.favour ? { favour: this.options.favour } : {}),
     });
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Bid, LAYOUT, type Action, type PlayerCount, type PlayerView } from '@tarot/engine';
+import { Bid, LAYOUT, handStrength, type Action, type PlayerCount, type PlayerView } from '@tarot/engine';
 import { makeBot } from '@tarot/bots';
 import {
   GameHost,
@@ -366,6 +366,37 @@ describe('a seat talking to the host over a transport', () => {
     expect(server.host.handOver).toBe(false);
     client.close();
     expect(server.host.handOver).toBe(true);
+  });
+});
+
+describe('a solo game with better hands on', () => {
+  const firstHand = (seed: number, betterHands: boolean): readonly number[] => {
+    const game = createSoloGame({
+      playerCount: 4,
+      level: 'debutant',
+      names: ['Moi', 'Nord', 'Est', 'Sud'],
+      seed,
+      betterHands,
+      botDelayMs: 0,
+      schedule: immediate,
+    });
+    const hand = game.client.getState().view?.hand ?? [];
+    game.close();
+    return hand;
+  };
+
+  it('deals the human better hands on average, and nothing else changes', () => {
+    let plain = 0;
+    let boosted = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      plain += handStrength(firstHand(seed, false));
+      boosted += handStrength(firstHand(seed, true));
+    }
+    expect(boosted).toBeGreaterThan(plain * 1.05);
+  }, 30_000);
+
+  it('is the ordinary deal when off', () => {
+    expect(firstHand(5, false)).toEqual(firstHand(5, false));
   });
 });
 

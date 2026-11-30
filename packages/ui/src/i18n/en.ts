@@ -323,6 +323,9 @@ export const en: Dict = {
     largeCardsHint: 'To read your hand from further away.',
     fourColour: 'Four-colour deck',
     fourColourHint: 'Clubs in green, diamonds in orange.',
+    betterHands: 'Better hands',
+    betterHandsHint:
+      'In solo play, the deal leans a little in your favour. Statistics do not count these games. Takes effect from the next game.',
     leftHanded: 'Left-handed layout',
     leftHandedHint: 'Mirrors the action buttons so the main one sits under the left thumb.',
     keepAwake: 'Keep the screen on',
