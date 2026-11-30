@@ -55,6 +55,7 @@ These come from the project's original specification and are load-bearing:
 ## Verifying a change
 
 ```bash
+pnpm lint                            # ESLint: also enforces the package-boundary invariants above
 pnpm typecheck && pnpm test          # every package that has tests
 pnpm test:coverage                   # engine is held above 90%
 pnpm --filter @tarot/ui build

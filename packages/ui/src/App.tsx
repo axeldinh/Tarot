@@ -235,7 +235,6 @@ export function App({
     // `resumeTable` is read from storage once, in its own initializer, and
     // never changes; `relay` and `relaySocketFactory` are likewise fixed for
     // the life of the app.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Keep enough of an online table on disk to get back to it after a reload:

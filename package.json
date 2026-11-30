@@ -1,6 +1,7 @@
 {
   "name": "tarot",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "description": "French Tarot (jeu de tarot) — offline-first game for 3, 4 and 5 players",
   "license": "MIT",
@@ -12,12 +13,17 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "test:coverage": "pnpm -r test:coverage",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/node": "^22.20.2",
     "@vitest/coverage-v8": "^3.2.4",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
     "typescript": "^5.9.2",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^3.2.4"
   },
   "pnpm": {

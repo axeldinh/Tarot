@@ -338,7 +338,7 @@ describe('the table', () => {
   });
 
   it("tallies the round score from tricks won as the hand is played, taker's side against the defence's", () => {
-    const { host, api } = table();
+    const { host } = table();
     host.submit(0, { type: 'Bid', player: 0, bid: Bid.Pass });
     while (seatView(host, 0).phase === 'chelem') {
       host.submit(0, { type: 'AnnounceChelem', player: 0, announce: false });
@@ -400,7 +400,7 @@ describe('the table', () => {
   });
 
   it('shows the last trick, cards and winner, once one has been won', () => {
-    const { host, api } = table();
+    const { host } = table();
     host.submit(0, { type: 'Bid', player: 0, bid: Bid.Pass });
     while (seatView(host, 0).phase === 'chelem') {
       host.submit(0, { type: 'AnnounceChelem', player: 0, announce: false });
