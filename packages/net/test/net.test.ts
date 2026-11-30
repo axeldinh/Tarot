@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Bid, LAYOUT, type Action, type PlayerCount, type PlayerView } from '@tarot/engine';
+import { Bid, LAYOUT, handStrength, type Action, type PlayerCount, type PlayerView } from '@tarot/engine';
 import { makeBot } from '@tarot/bots';
 import {
   GameHost,
@@ -140,6 +140,48 @@ describe('the session scoreboard', () => {
     expect(isSessionSnapshot(null)).toBe(false);
     expect(isSessionSnapshot('nope')).toBe(false);
     expect(isSessionSnapshot({ ...session, totals: [1] })).toBe(false);
+  });
+});
+
+describe('a table with better hands on', () => {
+  /** Two people and two bots, so there is a human side and a bot side to compare. */
+  const strengths = (betterHands: boolean): { humans: number; bots: number; flag: boolean | undefined } => {
+    let humans = 0;
+    let bots = 0;
+    let flag: boolean | undefined;
+    for (let seed = 1; seed <= 60; seed++) {
+      const host = new GameHost({
+        playerCount: 4,
+        seats: [
+          { name: 'A', kind: 'human' },
+          { name: 'B', kind: 'human' },
+          { name: 'Bot C', kind: 'bot', level: 'debutant' },
+          { name: 'Bot D', kind: 'bot', level: 'debutant' },
+        ],
+        seed,
+        betterHands,
+        botDelayMs: 0,
+        schedule: immediate,
+      });
+      for (const seat of [0, 1]) humans += handStrength(seatView(host, seat).hand);
+      for (const seat of [2, 3]) bots += handStrength(host.viewFor(seat)?.hand ?? []);
+      flag = host.getSession().betterHands;
+    }
+    return { humans, bots, flag };
+  };
+
+  it('deals every human seat better hands than the bots, and tells the table', () => {
+    const on = strengths(true);
+    expect(on.humans).toBeGreaterThan(on.bots * 1.05);
+    expect(on.flag).toBe(true);
+  });
+
+  it('is an ordinary, unflagged deal when off', () => {
+    const off = strengths(false);
+    expect(off.flag).toBeUndefined();
+    // No systematic lean either way: within a few percent over the same seeds.
+    expect(off.humans / off.bots).toBeGreaterThan(0.9);
+    expect(off.humans / off.bots).toBeLessThan(1.1);
   });
 });
 
@@ -366,6 +408,37 @@ describe('a seat talking to the host over a transport', () => {
     expect(server.host.handOver).toBe(false);
     client.close();
     expect(server.host.handOver).toBe(true);
+  });
+});
+
+describe('a solo game with better hands on', () => {
+  const firstHand = (seed: number, betterHands: boolean): readonly number[] => {
+    const game = createSoloGame({
+      playerCount: 4,
+      level: 'debutant',
+      names: ['Moi', 'Nord', 'Est', 'Sud'],
+      seed,
+      betterHands,
+      botDelayMs: 0,
+      schedule: immediate,
+    });
+    const hand = game.client.getState().view?.hand ?? [];
+    game.close();
+    return hand;
+  };
+
+  it('deals the human better hands on average, and nothing else changes', () => {
+    let plain = 0;
+    let boosted = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      plain += handStrength(firstHand(seed, false));
+      boosted += handStrength(firstHand(seed, true));
+    }
+    expect(boosted).toBeGreaterThan(plain * 1.05);
+  }, 30_000);
+
+  it('is the ordinary deal when off', () => {
+    expect(firstHand(5, false)).toEqual(firstHand(5, false));
   });
 });
 

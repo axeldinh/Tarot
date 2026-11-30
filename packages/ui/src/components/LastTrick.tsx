@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import type { Card, CompletedTrick } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { cardLabel } from '../state/labels.ts';
 
 export interface LastTrickProps {
   trick: CompletedTrick;
@@ -16,13 +17,17 @@ export interface LastTrickProps {
 export function LastTrick({ trick, seatName }: LastTrickProps): JSX.Element {
   const { t } = useI18n();
   return (
-    <div className="last-trick" data-testid="last-trick">
+    <div className="last-trick" data-testid="last-trick" role="group" aria-label={t.a11y.previousTrick}>
       {trick.plays.map((play) => (
         <div
           key={play.card}
           className={`last-trick-play${play.player === trick.winner ? ' winner' : ''}`}
         >
-          <CardFace card={play.card as Card} width={54} />
+          <CardFace
+            card={play.card as Card}
+            width={54}
+            ariaLabel={t.a11y.cardBy(cardLabel(play.card as Card, t), seatName(play.player))}
+          />
           <span className="who">{seatName(play.player)}</span>
         </div>
       ))}
@@ -61,7 +66,11 @@ export function TrickHistory({ tricks, seatName }: TrickHistoryProps): JSX.Eleme
                     className={play.player === trick.winner ? 'winner' : undefined}
                     title={seatName(play.player)}
                   >
-                    <CardFace card={play.card as Card} width={30} />
+                    <CardFace
+                      card={play.card as Card}
+                      width={30}
+                      ariaLabel={t.a11y.cardBy(cardLabel(play.card as Card, t), seatName(play.player))}
+                    />
                   </span>
                 ))}
               </span>

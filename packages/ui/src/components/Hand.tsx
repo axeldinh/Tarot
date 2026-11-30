@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties, type JSX } from 'react';
-import { cardId, sortHand, type Card } from '@tarot/engine';
+import { sortHand, type Card } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { cardLabel } from '../state/labels.ts';
 
 export interface HandProps {
   /** The hand, in any order: it is sorted here before being fanned. */
@@ -65,7 +66,7 @@ export function Hand({
   const step = ordered.length > 1 ? 18 / (ordered.length - 1) : 0;
 
   return (
-    <div className={`hand${highlight ? ' your-turn' : ''}`}>
+    <div className={`hand${highlight ? ' your-turn' : ''}`} role="group" aria-label={t.a11y.hand}>
       <div
         className="hand-inner"
         style={
@@ -97,7 +98,10 @@ export function Hand({
               type="button"
               className={classes}
               aria-disabled={choosing && !can}
-              aria-label={isFromChien ? `${cardId(card)} · ${t.ecart.fromChien}` : undefined}
+              aria-label={
+                isFromChien ? `${cardLabel(card, t)} · ${t.ecart.fromChien}` : cardLabel(card, t)
+              }
+              aria-pressed={chosen ? isChosen : undefined}
               data-card={card}
               style={
                 {

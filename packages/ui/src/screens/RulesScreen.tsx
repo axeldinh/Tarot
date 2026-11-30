@@ -1,4 +1,5 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
+import { restartTutorial } from '../state/tutorial.ts';
 import { useI18n } from '../i18n/index.ts';
 import { RULES } from '../rules/content.ts';
 import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
@@ -7,6 +8,7 @@ import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
 export function RulesScreen({ onBack }: { onBack(): void }): JSX.Element {
   const { lang, t } = useI18n();
   const sections = RULES[lang];
+  const [replayed, setReplayed] = useState(false);
   useBackHandler(onBack, BACK_LEVEL.screen);
 
   return (
@@ -71,6 +73,19 @@ export function RulesScreen({ onBack }: { onBack(): void }): JSX.Element {
         </section>
       ))}
       <div className="stack" style={{ marginTop: 20 }}>
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => {
+            restartTutorial();
+            setReplayed(true);
+          }}
+        >
+          {t.guide.replay}
+        </button>
+        <p className="note" role="status">
+          {replayed ? t.guide.replayDone : t.guide.replayHint}
+        </p>
         <button type="button" onClick={onBack}>
           {t.rules.back}
         </button>

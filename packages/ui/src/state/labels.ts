@@ -47,15 +47,16 @@ export function formatSigned(value: number): string {
   return '0';
 }
 
-/** A card's name for screen readers and for the rules reference. */
+/**
+ * A card's spoken name ("Roi de cœur", "Atout 21", "L'Excuse"), in the current
+ * language. Words rather than suit glyphs: screen readers skip or mangle ♥.
+ */
 export function cardLabel(card: Card, t: Dict): string {
-  void t;
-  if (isExcuse(card)) return 'Excuse';
-  if (isTrump(card)) return `Atout ${rankOf(card)}`;
-  const suitNames = ['♠', '♥', '♦', '♣'];
-  const rank = rankOf(card);
-  const names: Record<number, string> = { 11: 'Valet', 12: 'Cavalier', 13: 'Dame', 14: 'Roi' };
-  return `${names[rank] ?? rank} ${suitNames[suitOf(card) as number]}`;
+  const names = t.a11y.card;
+  if (isExcuse(card)) return names.excuse;
+  if (isTrump(card)) return names.trump(rankOf(card));
+  const suits = [names.suit.spades, names.suit.hearts, names.suit.diamonds, names.suit.clubs];
+  return names.of(names.rank(rankOf(card)), suits[suitOf(card) as number] as string);
 }
 
 export { cardId };

@@ -50,6 +50,7 @@ export function useSoloGame(config: GameConfig | null, resume: SavedGame | null)
       level: config.level,
       names: [config.name, ...BOT_NAMES],
       seed: config.seed,
+      ...(config.betterHands ? { betterHands: true } : {}),
       trickPauseMs: timingFor(config.pace ?? 'normal').pause,
       chienRevealMs: timingFor(config.pace ?? 'normal').chien,
       ...(saved ? { initialSession: saved.session } : {}),
@@ -91,7 +92,8 @@ export function useSoloGame(config: GameConfig | null, resume: SavedGame | null)
       seen.hands = Math.min(seen.hands, session.hands.length);
       return;
     }
-    saveStats(foldRecords(loadStats(), session.hands, seen.hands, state.seat ?? 0));
+    // Better-hands games are left out so the record stays an honest one.
+    if (!config.betterHands) saveStats(foldRecords(loadStats(), session.hands, seen.hands, state.seat ?? 0));
     seen.hands = session.hands.length;
   }, [config, state.session, state.seat]);
 

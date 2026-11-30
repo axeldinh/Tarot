@@ -96,7 +96,9 @@ html.large-cards {
 }
 html.four-colour {
   --suit-clubs: #2f6b55;
-  --suit-diamonds: #c96a12;
+  /* Darker than the first orange: that was 3.5:1 on the card, short of the 4.5:1
+     the 13px corner index needs. This is 4.75:1 and still not the heart's red. */
+  --suit-diamonds: #a85a0d;
 }
 
 /* --- card faces --------------------------------------------------------- */
@@ -302,6 +304,23 @@ button.danger {
 button:focus-visible {
   outline: 2px solid var(--cobalt);
   outline-offset: 2px;
+}
+/* Cobalt is lost on the green felt, so anything sitting on it gets a light ring. */
+.table button:focus-visible,
+.topbar button:focus-visible {
+  outline-color: var(--felt-ink);
+  box-shadow: 0 0 0 4px var(--cobalt);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* --- table -------------------------------------------------------------- */
@@ -740,6 +759,13 @@ button:focus-visible {
 .hand-card.lifted {
   --lift: -24px;
 }
+.hand-card:focus-visible {
+  /* Keyboard focus lifts the card the way hover does, so the ring is not
+     buried under its neighbours in the fan. */
+  --lift: -24px;
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
 .hand-card.blocked {
   filter: grayscale(0.85) brightness(0.78);
   opacity: 0.8;
@@ -967,6 +993,69 @@ input[type='text'] {
 }
 .row-buttons button {
   flex: 1;
+}
+/* Always dark on white, whatever the theme: a scanner needs the contrast. */
+.invite-qr {
+  margin: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.invite-qr svg {
+  width: min(220px, 60vw);
+  height: auto;
+  border-radius: 6px;
+}
+.invite-qr figcaption {
+  font-size: 12px;
+}
+/* Quick reactions: a bubble by the sender's name tag, and a small picker. */
+.reaction-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 4px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: reaction-pop 0.18s ease-out;
+}
+@keyframes reaction-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.9);
+  }
+}
+.reaction-anchor {
+  position: relative;
+}
+.reaction-picker {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+.reaction-picker button {
+  font-size: 12px;
+  padding: 4px 9px;
+}
+.reaction-picker .reaction-bubble {
+  bottom: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-bubble {
+    animation: none;
+  }
 }
 .contents {
   display: flex;
@@ -1319,6 +1408,12 @@ table.scores tr.total th {
   .trick-card.away {
     transform: translate(-50%, -50%);
   }
+  /* Nothing in the hand or the settings needs to move to be understood. */
+  .hand-card,
+  .switch,
+  .switch::after {
+    transition: none;
+  }
 }
 
 /* The previous trick, always in the corner: no tap needed to check it. */
@@ -1482,4 +1577,85 @@ table.scores tr.total th {
   gap: 12px;
   padding: 4px 0;
   font-size: 14px;
+}
+
+/* --- left-handed layout --------------------------------------------------- */
+/* The action buttons run from the right edge, so the main one (first in the
+   DOM) sits under the left thumb, and the bid ladder reads right to left. */
+html.left-handed .actions .row { flex-direction: row-reverse; }
+html.left-handed .actions .ladder { direction: rtl; }
+html.left-handed .actions .ladder > * { direction: ltr; }
+html.left-handed .actions .prompt { text-align: right; }
+
+/* --- hand-end summary ------------------------------------------------------ */
+.decided {
+  margin: 4px 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--gold);
+  background: var(--paper-deep);
+  border-radius: 6px;
+}
+.decided h3 { margin: 0 0 4px; font-size: 14px; }
+.decided ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.4; }
+/* --- first-hand guide and bid hint ------------------------------------- */
+.coach {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 8px;
+  z-index: 35;
+  background: var(--paper-light);
+  color: var(--ink);
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(28, 26, 23, 0.35);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.coach p {
+  margin: 6px 0 8px;
+}
+.coach-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.coach-kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  font-weight: 700;
+}
+.coach-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bid-hint-open {
+  align-self: flex-start;
+}
+.bid-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  background: var(--paper-deep);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.bid-hint > div {
+  flex: 1;
+}
+/* Over the score screen: above its sticky "next hand" button. */
+.coach.floating {
+  position: fixed;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  max-width: calc(var(--app-max) - 2 * var(--gutter));
 }

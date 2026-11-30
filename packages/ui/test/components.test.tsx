@@ -15,6 +15,8 @@ import {
 } from '@tarot/engine';
 import { newSession, type SessionSnapshot } from '@tarot/net';
 import { CardBack, CardFace } from '../src/cards/CardFace.tsx';
+import { fr } from '../src/i18n/index.ts';
+import { cardLabel } from '../src/state/labels.ts';
 import { Hand } from '../src/components/Hand.tsx';
 import { ScoreBreakdown } from '../src/components/ScoreBreakdown.tsx';
 import { Scoreboard } from '../src/components/Scoreboard.tsx';
@@ -30,7 +32,8 @@ describe('the card faces', () => {
     for (const card of DECK) {
       const { container, unmount } = render(<CardFace card={card} />);
       const svg = container.querySelector('svg');
-      expect(svg?.getAttribute('aria-label')).toBe(cardId(card));
+      expect(svg?.getAttribute('aria-label')).toBe(cardLabel(card, fr));
+      expect(svg?.getAttribute('data-card')).toBe(cardId(card));
       const texts = [...container.querySelectorAll('text')].map((t) => t.textContent);
       // The corner index is what stays visible in a fanned hand, so it must be
       // there on every card, trumps and the Excuse included.

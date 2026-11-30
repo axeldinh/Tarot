@@ -190,4 +190,28 @@ describe('a table over the relay', () => {
     ana.transport.close();
     expect(() => ana.transport.send('host', { type: 'leave' })).not.toThrow();
   });
+
+  it('rejects once, with the reason, when the relay refuses the join for a limit', async () => {
+    let created = 0;
+    const refusingFactory = () => {
+      created += 1;
+      const socket = {
+        readyState: 0,
+        onopen: null,
+        onmessage: null,
+        onclose: null as ((event?: { code?: number }) => void) | null,
+        onerror: null,
+        send: () => {},
+        close: () => {},
+      };
+      queueMicrotask(() => socket.onclose?.({ code: 4001 }));
+      return socket;
+    };
+    await expect(
+      RelayTransport.join({ url: 'https://nowhere.test', code: 'abc123', socketFactory: refusingFactory }),
+    ).rejects.toThrow('the table is full');
+    // No silent retry: one socket, one failure.
+    await Promise.resolve();
+    expect(created).toBe(1);
+  });
 });

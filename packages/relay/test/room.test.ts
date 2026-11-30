@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { HOST_ID, TableRoom, type RoomSocket, type ServerFrame } from '../src/room.ts';
+import {
+  CLOSE_FRAME_TOO_LARGE,
+  CLOSE_RATE_LIMITED,
+  CLOSE_ROOM_FULL,
+  HOST_ID,
+  MAX_FRAME_BYTES,
+  MAX_PEERS,
+  TableRoom, type RoomSocket, type ServerFrame,
+} from '../src/room.ts';
 
 class FakeSocket implements RoomSocket {
   readonly received: ServerFrame[] = [];
@@ -142,6 +150,127 @@ describe('a table room', () => {
     room.join(host, 'host');
     expect(() => room.receive('host', '{not json')).not.toThrow();
     expect(() => room.receive('host', JSON.stringify({ t: 'nonsense' }))).not.toThrow();
+    expect(host.received).toEqual([{ t: 'welcome', id: HOST_ID }]);
+  });
+});
+
+describe('limits', () => {
+  it('refuses a join beyond the peer cap, cleanly', () => {
+    const room = new TableRoom();
+    const host = new FakeSocket();
+    room.join(host, 'host');
+    const guests: FakeSocket[] = [];
+    for (let i = 0; i < MAX_PEERS - 1; i++) {
+      const g = new FakeSocket();
+      expect(room.join(g, 'guest')).not.toBeNull();
+      guests.push(g);
+    }
+    const before = host.received.length;
+    const extra = new FakeSocket();
+    expect(room.join(extra, 'guest')).toBeNull();
+    expect(extra.closed?.code).toBe(CLOSE_ROOM_FULL);
+    expect(extra.received).toEqual([]);
+    expect(host.received.length).toBe(before); // nobody was told
+    expect(guests.every((g) => g.closed === null)).toBe(true);
+    // A seat freeing up lets the next one in.
+    room.leave('g1');
+    expect(room.join(new FakeSocket(), 'guest')).not.toBeNull();
+  });
+
+  it('lets a host take the seat back even when the room is full', () => {
+    const room = new TableRoom({ maxPeers: 2 });
+    const old = new FakeSocket();
+    room.join(old, 'host');
+    room.join(new FakeSocket(), 'guest');
+    const fresh = new FakeSocket();
+    expect(room.join(fresh, 'host')).toBe(HOST_ID);
+    expect(old.closed?.reason).toBe('superseded');
+  });
+
+  it('does not let a superseded host socket evict its replacement when it finally closes', () => {
+    const room = new TableRoom();
+    const old = new FakeSocket();
+    room.join(old, 'host');
+    const fresh = new FakeSocket();
+    room.join(fresh, 'host');
+    room.leave(HOST_ID, old);
+    room.join(new FakeSocket(), 'guest');
+    send(room, 'g1', 'host', { still: 'here' });
+    expect(fresh.received).toContainEqual({ t: 'msg', from: 'g1', body: { still: 'here' } });
+  });
+
+  it('closes only the socket that sends an oversize frame', () => {
+    const room = new TableRoom();
+    const host = new FakeSocket();
+    room.join(host, 'host');
+    const bad = new FakeSocket();
+    room.join(bad, 'guest');
+    const good = new FakeSocket();
+    room.join(good, 'guest');
+
+    room.receive('g1', JSON.stringify({ t: 'msg', to: 'all', body: 'x'.repeat(MAX_FRAME_BYTES) }));
+    expect(bad.closed?.code).toBe(CLOSE_FRAME_TOO_LARGE);
+    expect(host.received).toContainEqual({ t: 'peer-left', id: 'g1' });
+    expect(host.received.some((f) => f.t === 'msg')).toBe(false);
+    expect(good.closed).toBeNull();
+    send(room, 'g2', 'host', 'ok');
+    expect(host.received).toContainEqual({ t: 'msg', from: 'g2', body: 'ok' });
+  });
+
+  it('measures frames in bytes, not UTF-16 units', () => {
+    const room = new TableRoom();
+    const host = new FakeSocket();
+    room.join(host, 'host');
+    const g = new FakeSocket();
+    room.join(g, 'guest');
+    // 30k three-byte characters: 30k units but 90k bytes.
+    room.receive('g1', JSON.stringify({ t: 'msg', to: 'host', body: '€'.repeat(30_000) }));
+    expect(g.closed?.code).toBe(CLOSE_FRAME_TOO_LARGE);
+    // Just under the cap is fine.
+    const h = new FakeSocket();
+    room.join(h, 'guest');
+    room.receive('g2', JSON.stringify({ t: 'msg', to: 'host', body: 'x'.repeat(MAX_FRAME_BYTES - 100) }));
+    expect(h.closed).toBeNull();
+  });
+
+  it('rate-limits a flooding socket without touching the others', () => {
+    const t = 0;
+    const room = new TableRoom({ rateBurst: 10, ratePerSecond: 5, now: () => t });
+    const host = new FakeSocket();
+    room.join(host, 'host');
+    const flood = new FakeSocket();
+    room.join(flood, 'guest');
+    const calm = new FakeSocket();
+    room.join(calm, 'guest');
+
+    for (let i = 0; i < 10; i++) send(room, 'g1', 'host', i);
+    expect(flood.closed).toBeNull();
+    send(room, 'g1', 'host', 'one too many');
+    expect(flood.closed?.code).toBe(CLOSE_RATE_LIMITED);
+    expect(host.received.filter((f) => f.t === 'msg')).toHaveLength(10);
+    send(room, 'g2', 'host', 'fine');
+    expect(calm.closed).toBeNull();
+    expect(host.received).toContainEqual({ t: 'msg', from: 'g2', body: 'fine' });
+  });
+
+  it('refills the bucket over time, so a steady pace never trips it', () => {
+    let t = 0;
+    const room = new TableRoom({ rateBurst: 10, ratePerSecond: 5, now: () => t });
+    room.join(new FakeSocket(), 'host');
+    const g = new FakeSocket();
+    room.join(g, 'guest');
+    for (let i = 0; i < 200; i++) {
+      t += 250; // 4 per second, under the 5 per second refill
+      send(room, 'g1', 'host', i);
+    }
+    expect(g.closed).toBeNull();
+  });
+
+  it('ignores frames from an id that is not seated', () => {
+    const room = new TableRoom();
+    const host = new FakeSocket();
+    room.join(host, 'host');
+    expect(() => send(room, 'g9', 'host', 'ghost')).not.toThrow();
     expect(host.received).toEqual([{ t: 'welcome', id: HOST_ID }]);
   });
 });

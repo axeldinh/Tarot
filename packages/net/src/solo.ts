@@ -15,6 +15,8 @@ export interface SoloOptions {
   seed: number;
   dealer?: number;
   rules?: Partial<Rules>;
+  /** Deal the human better hands than chance would. Solo only, and off by default. */
+  betterHands?: boolean;
   botDelayMs?: number | 'natural';
   /** Time the last trick is left on the table before the next one starts. */
   trickPauseMs?: number;
@@ -58,6 +60,7 @@ export function createSoloGame(options: SoloOptions): SoloGame {
     seed: options.seed,
     ...(options.dealer === undefined ? {} : { dealer: options.dealer }),
     ...(options.rules ? { rules: options.rules } : {}),
+    ...(options.betterHands ? { betterHands: true } : {}),
     allowUndo: true,
     ...(options.initialSession ? { initialSession: options.initialSession } : {}),
     botDelayMs: options.botDelayMs ?? 'natural',

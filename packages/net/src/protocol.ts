@@ -40,6 +40,12 @@ export interface SessionSnapshot {
    * table: taking a card back is a solo-only affordance.
    */
   undoAvailable: boolean;
+  /**
+   * The host leans every deal towards the human seats (see `BETTER_HANDS_TRIES`).
+   * Told to everyone at the table, so nobody is dealt better cards unknowingly.
+   * Absent means an ordinary deal.
+   */
+  betterHands?: boolean;
 }
 
 export interface HandRecord {
@@ -63,12 +69,26 @@ export interface JoinRequest {
   seat?: number;
 }
 
+/**
+ * The only things one seat can say to the others. A fixed list, sent by id and
+ * never as text: there is nothing to moderate, and a client cannot make the
+ * table show words it did not ship with.
+ */
+export const REACTIONS = ['well-played', 'oops', 'nice-hand', 'thanks'] as const;
+export type ReactionId = (typeof REACTIONS)[number];
+
+export function isReactionId(value: unknown): value is ReactionId {
+  return typeof value === 'string' && (REACTIONS as readonly string[]).includes(value);
+}
+
 export type ClientMessage =
   | { type: 'join'; join: JoinRequest }
   | { type: 'leave' }
   | { type: 'intent'; action: Action }
   | { type: 'undo' }
   | { type: 'next-hand' }
+  /** A preset reaction. Never touches the game; see `TableServer`. */
+  | { type: 'react'; id: ReactionId }
   /** Host device only: fill or empty a seat before the table starts. */
   | { type: 'set-seat'; seat: number; kind: SeatKind; level?: string }
   /** Host device only. */
@@ -78,6 +98,8 @@ export type ServerMessage =
   | { type: 'seated'; seat: number; token: string }
   | { type: 'view'; seat: number; view: PlayerView }
   | { type: 'session'; session: SessionSnapshot }
+  /** Somebody at the table said something. Transient: not part of any snapshot. */
+  | { type: 'reaction'; seat: number; id: ReactionId }
   | { type: 'rejected'; code: string; message: string };
 
 /** What a device advertises so others can find the table. */

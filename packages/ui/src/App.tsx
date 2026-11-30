@@ -3,6 +3,7 @@ import { NearbyConnections, nearbyAvailable } from '@tarot/capacitor-nearby';
 import type { NearbyPlugin, RelaySocketFactory, SeatKind } from '@tarot/net';
 import type { Level } from '@tarot/bots';
 import { ScoreBreakdown } from './components/ScoreBreakdown.tsx';
+import { ScoringCoach } from './components/GuideCoach.tsx';
 import { DEFAULT_LANG, DICTS, I18nContext, type Lang } from './i18n/index.ts';
 import { LobbyScreen, codeFromLink } from './screens/LobbyScreen.tsx';
 import { RulesScreen } from './screens/RulesScreen.tsx';
@@ -148,6 +149,9 @@ export function App({
     root.toggle('large-cards', settings.largeCards);
     root.toggle('four-colour', settings.fourColour);
   }, [settings.largeCards, settings.fourColour]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('left-handed', settings.leftHanded);
+  }, [settings.leftHanded]);
   // A solo game keeps the pace it was dealt with; a shared table always runs
   // at the normal pace, so every device animates in step with the host.
   const timing = useMemo<Timing>(
@@ -202,6 +206,8 @@ export function App({
             tableName: resumeTable.tableName,
             yourName: resumeTable.yourName,
             level: resumeTable.level,
+            // The flag is part of the session, so a resumed table keeps its lean.
+            ...(resumeTable.session.betterHands ? { betterHands: true } : {}),
             initialSession: resumeTable.session,
             ...(relaySocketFactory ? { socketFactory: relaySocketFactory } : {}),
           })
@@ -235,7 +241,6 @@ export function App({
     // `resumeTable` is read from storage once, in its own initializer, and
     // never changes; `relay` and `relaySocketFactory` are likewise fixed for
     // the life of the app.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Keep enough of an online table on disk to get back to it after a reload:
@@ -326,6 +331,7 @@ export function App({
             tableName: choice.tableName,
             yourName: name,
             level: choice.level,
+            ...(choice.betterHands ? { betterHands: true } : {}),
           });
           break;
         case 'join':
@@ -340,6 +346,7 @@ export function App({
             tableName: choice.tableName,
             yourName: name,
             level: choice.level,
+            ...(choice.betterHands ? { betterHands: true } : {}),
             ...(relaySocketFactory ? { socketFactory: relaySocketFactory } : {}),
           });
           break;
@@ -489,6 +496,7 @@ export function App({
             hold={view.phase === 'done' && view.tricks.length > 0}
             table={
               <TableScreen
+                solo={screen === 'solo'}
                 game={game}
                 view={view}
                 session={session}
@@ -498,19 +506,24 @@ export function App({
               />
             }
             result={
-              <ScoreBreakdown
-                result={view.result ?? null}
-                session={session}
-                onNext={() => game.nextHand()}
-                self={game.seat}
-                chien={view.revealedChien}
-              />
+              <>
+                {screen === 'solo' && view.phase === 'done' && <ScoringCoach solo />}
+                <ScoreBreakdown
+                  result={view.result ?? null}
+                  session={session}
+                  onNext={() => game.nextHand()}
+                  self={game.seat}
+                  chien={view.revealedChien}
+                  tricks={view.tricks}
+                />
+              </>
             }
           />
         )}
 
         {playing && !inLobby && !handOver && view !== null && (
           <TableScreen
+            solo={screen === 'solo'}
             game={game}
             view={view}
             session={session}

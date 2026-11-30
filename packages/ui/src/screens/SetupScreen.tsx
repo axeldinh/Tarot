@@ -154,6 +154,7 @@ export function SetupScreen({
               level,
               name: chosenName(),
               pace: settings.pace,
+              ...(settings.betterHands ? { betterHands: true } : {}),
               seed: (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0,
             });
           }}

@@ -2,6 +2,7 @@ import type { Action, PlayerView } from '@tarot/engine';
 import type {
   ClientMessage,
   JoinRequest,
+  ReactionId,
   SeatKind,
   ServerMessage,
   SessionSnapshot,
@@ -36,6 +37,7 @@ export class TableClient {
   private state: ClientState = EMPTY;
   private readonly listeners = new Set<() => void>();
   private readonly off: () => void;
+  private readonly reactionListeners = new Set<(seat: number, id: ReactionId) => void>();
 
   constructor(transport: Transport, join: JoinRequest) {
     this.transport = transport;
@@ -62,6 +64,10 @@ export class TableClient {
       case 'session':
         this.state = { ...this.state, session: message.session };
         break;
+      case 'reaction':
+        // An event, not state: it is heard once and forgotten.
+        for (const listener of this.reactionListeners) listener(message.seat, message.id);
+        return;
       case 'rejected':
         this.state = {
           ...this.state,
@@ -112,6 +118,17 @@ export class TableClient {
   /** Host device only: deal the first hand. */
   start(): void {
     this.send({ type: 'start' });
+  }
+
+  /** Say one of the preset things to the table. */
+  react(id: ReactionId): void {
+    this.send({ type: 'react', id });
+  }
+
+  /** Hear what others (and this seat) say. Returns an unsubscribe. */
+  onReaction(listener: (seat: number, id: ReactionId) => void): () => void {
+    this.reactionListeners.add(listener);
+    return () => this.reactionListeners.delete(listener);
   }
 
   /** Give up the seat deliberately. */

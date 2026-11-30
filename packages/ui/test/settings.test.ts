@@ -5,11 +5,53 @@ import { codeFromLink, inviteLink } from '../src/screens/LobbyScreen.tsx';
 
 afterEach(() => localStorage.clear());
 
+describe('the better-hands setting', () => {
+  it('is off by default, for old saves, and for junk', () => {
+    expect(DEFAULT_SETTINGS.betterHands).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ pace: 'fast' }));
+    expect(loadSettings().betterHands).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ betterHands: 'yes' }));
+    expect(loadSettings().betterHands).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ betterHands: true }));
+    expect(loadSettings().betterHands).toBe(true);
+  });
+});
+
 describe('the settings', () => {
   it('start from the defaults and come back as they were saved', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
-    saveSettings({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false });
-    expect(loadSettings()).toEqual({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false });
+    const saved = {
+      pace: 'fast',
+      confirmPlay: true,
+      largeCards: true,
+      fourColour: true,
+      keepAwake: false,
+      sound: true,
+      haptics: true,
+      leftHanded: true,
+      betterHands: true,
+    } as const;
+    saveSettings(saved);
+    expect(loadSettings()).toEqual(saved);
+  });
+
+  it('keep sound and haptics off by default, and for old saves that lack them', () => {
+    expect(DEFAULT_SETTINGS.sound).toBe(false);
+    expect(DEFAULT_SETTINGS.haptics).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ pace: 'fast', keepAwake: false }));
+    const loaded = loadSettings();
+    expect(loaded.pace).toBe('fast');
+    expect(loaded.sound).toBe(false);
+    expect(loaded.haptics).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ sound: 'loud', haptics: 1 }));
+    expect(loadSettings().sound).toBe(false);
+  });
+
+  it('read an older save without the left-handed flag as off, and ignore a junk one', () => {
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ pace: 'fast' }));
+    expect(loadSettings().leftHanded).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ leftHanded: 'yes' }));
+    expect(loadSettings().leftHanded).toBe(false);
   });
 
   it('ignore junk rather than trust it', () => {

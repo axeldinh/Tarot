@@ -9,7 +9,7 @@ import {
   suitCard,
   type Card,
 } from './cards.ts';
-import { LAYOUT, deal, nextPlayer } from './deal.ts';
+import { LAYOUT, deal, nextPlayer, type Favour } from './deal.ts';
 import { validateEcart } from './ecart.ts';
 import { EngineError } from './errors.ts';
 import { misereKinds } from './misere.ts';
@@ -37,13 +37,15 @@ export interface NewHandOptions {
   dealer?: number;
   seed: number;
   rules?: Partial<Rules>;
+  /** Solo only: lean the deal towards these seats. Absent for an ordinary deal. */
+  favour?: Favour;
 }
 
 export function createHand(options: NewHandOptions): GameState {
   const { playerCount, seed } = options;
   const dealer = options.dealer ?? 0;
   const rng = makeRng(seed);
-  const { hands, chien } = deal(playerCount, dealer, rng);
+  const { hands, chien } = deal(playerCount, dealer, rng, options.favour);
   return createHandFrom({ playerCount, dealer, hands, chien, rules: options.rules });
 }
 

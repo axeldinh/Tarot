@@ -61,10 +61,25 @@ export const fr = {
     standIn: 'robot remplaçant',
     reconnecting: 'Reconnexion…',
     resuming: 'Reprise de la tablée…',
+    betterHandsNote:
+      'Cette tablée est réglée sur « Meilleures donnes » : les joueurs humains sont un peu mieux servis que les robots.',
     copyCode: 'Copier le code',
     copied: 'Code copié',
     shareLink: 'Envoyer le lien',
     shareText: (code: string) => `Rejoignez ma tablée de tarot : code ${code}`,
+  },
+  social: {
+    reactionsLabel: 'Réactions rapides',
+    reactionsOpen: 'Réagir',
+    reactions: {
+      'well-played': 'Bien joué',
+      oops: 'Oups',
+      'nice-hand': 'Belle main',
+      thanks: 'Merci',
+    },
+    said: (name: string, text: string) => `${name} : ${text}`,
+    qrLabel: "QR code du lien d'invitation",
+    qrCaption: 'Ou faites scanner ce code',
   },
   levelHint: {
     debutant: 'Annonce un peu trop haut et joue au jugé, sans calcul. Pour apprendre sans pression.',
@@ -234,6 +249,33 @@ export const fr = {
     total2: 'Total',
     chien: 'Le chien',
   },
+  summary: {
+    heading: 'Ce qui a fait la donne',
+    chelem: (side: 'taker' | 'defence', points: number, announcedFailed: boolean) =>
+      announcedFailed
+        ? `Le chelem annoncé a échoué (-${points} pour le preneur)`
+        : side === 'taker'
+          ? `Le camp du preneur a fait tous les plis : chelem (+${points})`
+          : `La défense a fait tous les plis : chelem (${points} pour la défense)`,
+    petit: (points: number) =>
+      points > 0
+        ? `Le camp du preneur a gagné le petit au bout (+${points})`
+        : `Le petit a été perdu au dernier pli (${points})`,
+    allBouts: (side: 'taker' | 'defence', target: number) =>
+      side === 'taker'
+        ? `Les trois bouts sont allés au camp du preneur : seulement ${target} points à faire`
+        : `Les trois bouts sont allés à la défense : le preneur devait faire ${target} points`,
+    bouts: (bouts: number, taken: string, target: number) =>
+      `Le camp du preneur avait ${bouts} bout${bouts > 1 ? 's' : ''} : ${taken} points pour un contrat de ${target}`,
+    close: (by: string, made: boolean) =>
+      made
+        ? `Contrat rempli de seulement ${by} point${Number(by) > 1 ? 's' : ''}`
+        : `Contrat manqué de seulement ${by} point${Number(by) > 1 ? 's' : ''}`,
+    poignee: (side: 'taker' | 'defence', points: number) =>
+      side === 'taker' ? `Poignée +${points} pour le camp du preneur` : `Poignée : ${points} pour la défense`,
+    misere: (who: string, kind: 'atouts' | 'tetes') =>
+      `${who} a annoncé une misère ${kind === 'atouts' ? 'd’atouts' : 'de têtes'}, payée par tous les autres`,
+  },
   scoreboard: {
     heading: 'Scores de la partie',
     hand: 'Donne',
@@ -288,15 +330,102 @@ export const fr = {
     largeCardsHint: 'Pour lire sa main de plus loin.',
     fourColour: 'Jeu à quatre couleurs',
     fourColourHint: 'Trèfle en vert, carreau en orange.',
+    betterHands: 'Meilleures donnes',
+    betterHandsHint:
+      'Les humains sont un peu mieux servis que le hasard, face aux robots. En tablée, tous les joueurs humains reçoivent le même coup de pouce et la table en est informée. Les statistiques ne comptent pas ces parties. Prend effet à la prochaine partie.',
+    leftHanded: 'Disposition gaucher',
+    leftHandedHint: 'Inverse les boutons d’action : le principal passe sous le pouce gauche.',
     keepAwake: 'Garder l’écran allumé',
     keepAwakeHint: 'Pendant une donne seulement.',
+    sound: 'Sons',
+    soundHint: 'Un petit bruit pour les cartes, les plis et votre tour. Aucun fichier : tout est synthétisé.',
+    haptics: 'Vibrations',
+    hapticsHint: 'De courtes vibrations aux mêmes moments, si le téléphone le permet.',
     language: 'Langue',
+  },
+  guide: {
+    label: 'Guide de la première donne',
+    kicker: 'Guide',
+    gotIt: 'Compris',
+    skip: 'Passer le guide',
+    replay: 'Revoir le guide',
+    replayHint: 'Les explications reviendront au début de votre prochaine partie solo.',
+    replayDone: 'C’est noté : le guide reviendra à la prochaine partie solo.',
+    bidding: {
+      title: 'Les enchères',
+      body: 'Chacun parle une fois, dans l’ordre : Passe, Petite, Garde, Garde Sans, Garde Contre. Chaque annonce doit battre la précédente. Le plus haut devient le preneur, les autres forment la défense. Si tout le monde passe, on redonne. Comptez vos bouts, vos atouts et vos rois pour choisir.',
+    },
+    calling: {
+      title: 'Appeler un roi',
+      body: 'À cinq, vous appelez un roi avant de voir le chien. Son détenteur est votre partenaire secret : il ne se révèle qu’en jouant cette carte. Si vous appelez un roi que vous avez vous-même, vous jouez seul. Avec les quatre rois, on appelle une dame.',
+    },
+    chien: {
+      title: 'Le chien',
+      shown: (n: number) =>
+        `Le chien, ${n} cartes mises de côté à la donne, est montré à tous. Le preneur l’ajoute à sa main puis écarte le même nombre de cartes.`,
+      toTaker: (n: number) =>
+        `En Garde Sans, les ${n} cartes du chien ne sont vues de personne : leurs points comptent pour le preneur à la fin.`,
+      toDefence: (n: number) =>
+        `En Garde Contre, les ${n} cartes du chien ne sont vues de personne : leurs points comptent pour la défense à la fin.`,
+    },
+    ecart: {
+      title: 'L’écart',
+      body: (n: number) =>
+        `Choisissez ${n} carte${n > 1 ? 's' : ''} à écarter, face cachée. Pas de roi ni de bout. Un atout seulement si vous n’avez pas d’autre choix, et il est alors montré à tous. L’écart compte dans vos plis. Le bouton d’écart automatique vous propose un choix.`,
+    },
+    firstLead: {
+      title: 'La première levée',
+      body: (five: boolean) =>
+        `Le joueur à la droite du donneur entame, sauf si quelqu’un annonce un chelem : il entame alors. Il faut fournir la couleur demandée ; sans elle, couper à l’atout ; et monter à l’atout quand on peut. Les cartes grisées sont injouables : touchez-en une pour savoir pourquoi.${five ? ' À cinq, personne n’entame la couleur du roi appelé à ce premier pli, sauf avec le roi lui-même.' : ''}`,
+    },
+    bouts: {
+      title: 'Les bouts et l’Excuse',
+      body: 'Les trois bouts sont le Petit (atout 1), le 21 et l’Excuse ; chacun vaut 4,5 points. Plus le preneur en a, plus son objectif baisse : 56 points avec aucun bout, 51 avec un, 41 avec deux, 36 avec trois. L’Excuse se joue à tout moment, ne gagne jamais le pli et retourne dans votre tas (sauf au dernier pli). Le Petit gagné au dernier pli rapporte une prime de 10 points.',
+    },
+    scoring: {
+      title: 'Le décompte',
+      body: 'Le preneur compte ses plis et son écart (plus le chien en Garde Sans) et les compare à son objectif. Le score vaut 25 plus l’écart à l’objectif, plus la prime du Petit au bout, le tout multiplié par le contrat (Petite ×1, Garde ×2, Garde Sans ×4, Garde Contre ×6). Poignées et chelem s’ajoutent. Le total est toujours à somme nulle : ce que les uns gagnent, les autres le perdent.',
+    },
+  },
+  hint: {
+    button: 'Conseil',
+    hide: 'Masquer',
+    say: (bid: string) => `Un robot annoncerait : ${bid}.`,
+    sayPass: 'Un robot passerait.',
+    held: (bouts: number, trumps: number, kings: number, voids: number) =>
+      `${bouts} bout${bouts > 1 ? 's' : ''}, ${trumps} atout${trumps > 1 ? 's' : ''}, ${kings} roi${kings > 1 ? 's' : ''}, ${voids} couleur${voids > 1 ? 's' : ''} sans carte :`,
+    reachesBid: (score: string, bid: string, needed: string) =>
+      `valeur ${score}, et ${bid} demande ${needed}.`,
+    tooWeak: (score: string, needed: string) =>
+      `valeur ${score}, alors qu’une Petite demande ${needed}.`,
+    outbid: (wanted: string, highest: string) =>
+      `la main vaut une ${wanted}, mais ${highest} est déjà annoncé.`,
   },
   common: {
     cancel: 'Annuler',
     confirm: 'Confirmer',
     yes: 'Oui',
     no: 'Non',
+  },
+  a11y: {
+    hand: 'Votre main',
+    trick: 'Pli en cours',
+    tally: 'Points de la donne en cours',
+    scores: 'Tableau des scores',
+    previousTrick: 'Dernier pli : cartes jouées',
+    cardBy: (card: string, who: string) => `${card}, ${who}`,
+    played: (who: string, card: string) => `${who} joue ${card}`,
+    youPlayed: (card: string) => `Vous jouez ${card}`,
+    turnOf: (who: string) => `Au tour de ${who}`,
+    yourTurnBid: 'À vous d’enchérir',
+    card: {
+      excuse: 'L’Excuse',
+      trump: (n: number) => `Atout ${n}`,
+      rank: (n: number) =>
+        ({ 1: 'As', 11: 'Valet', 12: 'Cavalier', 13: 'Dame', 14: 'Roi' })[n] ?? String(n),
+      suit: { spades: 'pique', hearts: 'cœur', diamonds: 'carreau', clubs: 'trèfle' },
+      of: (rank: string, suit: string) => `${rank} de ${suit}`,
+    },
   },
 };
 

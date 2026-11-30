@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Bid, LAYOUT, makeRng, parseHand, validateEcart, type Card } from '@tarot/engine';
+import { Bid, LAYOUT, makeRng, parseHand, validateEcart } from '@tarot/engine';
 import { CONFIG, ecartCandidates, makeBot, searchEcart } from '../src/index.ts';
-import { dealToPlay } from './helpers.ts';
 import { createHand, playerView } from '@tarot/engine';
 
 const weights = CONFIG.normal.ecart;

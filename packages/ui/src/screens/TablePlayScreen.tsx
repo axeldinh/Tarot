@@ -5,11 +5,12 @@ import { CODE_LENGTH, type DiscoveredTable, type NearbyPlugin } from '@tarot/net
 import { useI18n } from '../i18n/index.ts';
 import { useNearbyTables } from '../state/useTableGame.ts';
 import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
+import { useSettings } from '../state/settings.ts';
 
 export type TableChoice =
-  | { kind: 'host'; playerCount: PlayerCount; tableName: string; level: Level }
+  | { kind: 'host'; playerCount: PlayerCount; tableName: string; level: Level; betterHands?: boolean }
   | { kind: 'join'; table: DiscoveredTable }
-  | { kind: 'host-online'; playerCount: PlayerCount; tableName: string; level: Level }
+  | { kind: 'host-online'; playerCount: PlayerCount; tableName: string; level: Level; betterHands?: boolean }
   | { kind: 'join-online'; code: string };
 
 export interface TablePlayScreenProps {
@@ -48,6 +49,7 @@ export function TablePlayScreen({
   onDismissJoinError,
   initialCode = null,
 }: TablePlayScreenProps): JSX.Element {
+  const { settings } = useSettings();
   const { t } = useI18n();
   const online = !plugin && relayUrl !== null;
   const [granted, setGranted] = useState<boolean | null>(null);
@@ -144,6 +146,7 @@ export function TablePlayScreen({
                 playerCount,
                 tableName: tableName.trim() || t.app.title,
                 level: 'normal',
+                ...(settings.betterHands ? { betterHands: true } : {}),
               })
             }
           >

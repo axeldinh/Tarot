@@ -64,6 +64,21 @@ export const en: Dict = {
     shareLink: 'Send the link',
     shareText: (code: string) => `Join my tarot table: code ${code}`,
     resuming: 'Rejoining the table…',
+    betterHandsNote:
+      'This table is set to "Better hands": the human players are dealt a little better than the bots.',
+  },
+  social: {
+    reactionsLabel: 'Quick reactions',
+    reactionsOpen: 'React',
+    reactions: {
+      'well-played': 'Well played',
+      oops: 'Oops',
+      'nice-hand': 'Nice hand',
+      thanks: 'Thanks',
+    },
+    said: (name: string, text: string) => `${name}: ${text}`,
+    qrLabel: 'QR code for the invite link',
+    qrCaption: 'Or let them scan this code',
   },
   levelHint: {
     debutant: 'Bids a little too high and plays by feel, with no look-ahead. For learning without pressure.',
@@ -229,6 +244,33 @@ export const en: Dict = {
     total2: 'Total',
     chien: 'The chien',
   },
+  summary: {
+    heading: 'What decided the hand',
+    chelem: (side: 'taker' | 'defence', points: number, announcedFailed: boolean) =>
+      announcedFailed
+        ? `The announced chelem failed (-${points} for the taker)`
+        : side === 'taker'
+          ? `The taker's side won every trick: chelem (+${points})`
+          : `The defence won every trick: chelem (${points} to the defence)`,
+    petit: (points: number) =>
+      points > 0
+        ? `The taker's side won the Petit on the last trick (+${points})`
+        : `The Petit was lost on the last trick (${points})`,
+    allBouts: (side: 'taker' | 'defence', target: number) =>
+      side === 'taker'
+        ? `All three bouts went to the taker's side: only ${target} points needed`
+        : `All three bouts went to the defence: the taker needed ${target} points`,
+    bouts: (bouts: number, taken: string, target: number) =>
+      `The taker's side held ${bouts} bout${bouts === 1 ? '' : 's'}: ${taken} points against a target of ${target}`,
+    close: (by: string, made: boolean) =>
+      made
+        ? `Made by just ${by} point${by === '1' ? '' : 's'}`
+        : `Missed by just ${by} point${by === '1' ? '' : 's'}`,
+    poignee: (side: 'taker' | 'defence', points: number) =>
+      side === 'taker' ? `Poignée +${points} for the taker's side` : `Poignée ${points} went to the defence`,
+    misere: (who: string, kind: 'atouts' | 'tetes') =>
+      `${who} declared a misère of ${kind === 'atouts' ? 'trumps' : 'heads'}, paid by every other player`,
+  },
   scoreboard: {
     heading: 'Scores so far',
     hand: 'Hand',
@@ -283,14 +325,101 @@ export const en: Dict = {
     largeCardsHint: 'To read your hand from further away.',
     fourColour: 'Four-colour deck',
     fourColourHint: 'Clubs in green, diamonds in orange.',
+    betterHands: 'Better hands',
+    betterHandsHint:
+      'The humans are dealt a little better than chance, against the bots. At a shared table every human gets the same lean and the table is told. Statistics do not count these games. Takes effect from the next game.',
+    leftHanded: 'Left-handed layout',
+    leftHandedHint: 'Mirrors the action buttons so the main one sits under the left thumb.',
     keepAwake: 'Keep the screen on',
     keepAwakeHint: 'During a hand only.',
+    sound: 'Sounds',
+    soundHint: 'A small noise for cards, tricks and your turn. No audio files: it is all synthesised.',
+    haptics: 'Vibration',
+    hapticsHint: 'Short vibrations at the same moments, where the phone supports it.',
     language: 'Language',
+  },
+  guide: {
+    label: 'First hand guide',
+    kicker: 'Guide',
+    gotIt: 'Got it',
+    skip: 'Skip the guide',
+    replay: 'Replay the guide',
+    replayHint: 'The explanations will come back at the start of your next solo game.',
+    replayDone: 'Done: the guide will return in your next solo game.',
+    bidding: {
+      title: 'Bidding',
+      body: 'Everyone speaks once, in turn: Passe, Petite, Garde, Garde Sans, Garde Contre. Each bid has to beat the one before. The highest bidder is the taker (preneur); everyone else is the defence. If all pass, the cards are redealt. Count your bouts, trumps and kings to choose.',
+    },
+    calling: {
+      title: 'Calling a king',
+      body: 'With five players you call a king before seeing the chien. Whoever holds it is your secret partner and only shows by playing that card. Call a king you hold yourself and you play alone. With all four kings, you call a queen (dame) instead.',
+    },
+    chien: {
+      title: 'The chien',
+      shown: (n: number) =>
+        `The chien, ${n} cards set aside in the deal, is shown to everyone. The taker adds it to their hand, then discards the same number of cards.`,
+      toTaker: (n: number) =>
+        `In Garde Sans nobody sees the ${n} cards of the chien: their points count for the taker at the end.`,
+      toDefence: (n: number) =>
+        `In Garde Contre nobody sees the ${n} cards of the chien: their points count for the defence at the end.`,
+    },
+    ecart: {
+      title: 'The écart',
+      body: (n: number) =>
+        `Choose ${n} card${n > 1 ? 's' : ''} to discard, face down. No kings and no bouts. A trump only if you have no other choice, and then it is shown to everyone. The écart counts as part of your tricks. The automatic button suggests a choice.`,
+    },
+    firstLead: {
+      title: 'The first trick',
+      body: (five: boolean) =>
+        `The player to the dealer’s right leads, unless someone announced a chelem, in which case they lead. You must follow suit; with none of it, play a trump; and go higher with a trump when you can. Greyed-out cards cannot be played: tap one to see why.${five ? ' With five players, nobody may lead the called king’s suit on this first trick, except with the king itself.' : ''}`,
+    },
+    bouts: {
+      title: 'Bouts and the Excuse',
+      body: 'The three bouts are the Petit (trump 1), the 21 and the Excuse; each is worth 4.5 points. The more the taker holds, the lower the target: 56 points with no bout, 51 with one, 41 with two, 36 with three. The Excuse can be played at any time, never wins the trick and goes back to your own pile (except on the last trick). Winning the Petit on the last trick earns a 10-point bonus.',
+    },
+    scoring: {
+      title: 'The count',
+      body: 'The taker counts their tricks and écart (plus the chien in Garde Sans) against the target. The score is 25 plus the margin over or under the target, plus the Petit au bout bonus, all multiplied by the contract (Petite ×1, Garde ×2, Garde Sans ×4, Garde Contre ×6). Poignées and chelem are added on top. Every hand sums to zero: what some win, the others lose.',
+    },
+  },
+  hint: {
+    button: 'Hint',
+    hide: 'Hide',
+    say: (bid: string) => `A bot would bid: ${bid}.`,
+    sayPass: 'A bot would pass.',
+    held: (bouts: number, trumps: number, kings: number, voids: number) =>
+      `${bouts} bout${bouts === 1 ? '' : 's'}, ${trumps} trump${trumps === 1 ? '' : 's'}, ${kings} king${kings === 1 ? '' : 's'}, ${voids} suit${voids === 1 ? '' : 's'} with no card:`,
+    reachesBid: (score: string, bid: string, needed: string) =>
+      `worth ${score}, and ${bid} asks for ${needed}.`,
+    tooWeak: (score: string, needed: string) =>
+      `worth ${score}, where a Petite asks for ${needed}.`,
+    outbid: (wanted: string, highest: string) =>
+      `the hand is worth a ${wanted}, but ${highest} has already been bid.`,
   },
   common: {
     cancel: 'Cancel',
     confirm: 'Confirm',
     yes: 'Yes',
     no: 'No',
+  },
+  a11y: {
+    hand: 'Your hand',
+    trick: 'Current trick',
+    tally: 'Points so far this hand',
+    scores: 'Scoreboard',
+    previousTrick: 'Last trick: cards played',
+    cardBy: (card: string, who: string) => `${card}, ${who}`,
+    played: (who: string, card: string) => `${who} plays ${card}`,
+    youPlayed: (card: string) => `You play ${card}`,
+    turnOf: (who: string) => `${who} to play`,
+    yourTurnBid: 'Your turn to bid',
+    card: {
+      excuse: 'The Excuse',
+      trump: (n: number) => `Trump ${n}`,
+      rank: (n: number) =>
+        ({ 1: 'Ace', 11: 'Jack', 12: 'Knight', 13: 'Queen', 14: 'King' })[n] ?? String(n),
+      suit: { spades: 'spades', hearts: 'hearts', diamonds: 'diamonds', clubs: 'clubs' },
+      of: (rank: string, suit: string) => `${rank} of ${suit}`,
+    },
   },
 };

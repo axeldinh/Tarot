@@ -74,6 +74,7 @@ export function SettingsScreen({ onBack }: { onBack(): void }): JSX.Element {
           ))}
         </div>
         <Toggle label={t.settings.confirmPlay} hint={t.settings.confirmPlayHint} {...flag('confirmPlay')} />
+        <Toggle label={t.settings.betterHands} hint={t.settings.betterHandsHint} {...flag('betterHands')} />
       </div>
 
       <h3>{t.settings.display}</h3>
@@ -88,6 +89,7 @@ export function SettingsScreen({ onBack }: { onBack(): void }): JSX.Element {
         </div>
         <Toggle label={t.settings.largeCards} hint={t.settings.largeCardsHint} {...flag('largeCards')} />
         <Toggle label={t.settings.fourColour} hint={t.settings.fourColourHint} {...flag('fourColour')} />
+        <Toggle label={t.settings.leftHanded} hint={t.settings.leftHandedHint} {...flag('leftHanded')} />
         <div className="setting static">
           <span className="text">
             <b id="lang-label">{t.settings.language}</b>
@@ -106,6 +108,8 @@ export function SettingsScreen({ onBack }: { onBack(): void }): JSX.Element {
       <h3>{t.settings.device}</h3>
       <div className="group">
         <Toggle label={t.settings.keepAwake} hint={t.settings.keepAwakeHint} {...flag('keepAwake')} />
+        <Toggle label={t.settings.sound} hint={t.settings.soundHint} {...flag('sound')} />
+        <Toggle label={t.settings.haptics} hint={t.settings.hapticsHint} {...flag('haptics')} />
       </div>
     </div>
   );

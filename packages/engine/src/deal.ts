@@ -1,4 +1,4 @@
-import { DECK, DECK_SIZE, type Card } from './cards.ts';
+import { DECK, DECK_SIZE, countBouts, isTrump, rankOf, sumPoints2, type Card } from './cards.ts';
 import { shuffle, type Rng } from './rng.ts';
 import type { PlayerCount } from './types.ts';
 
@@ -19,6 +19,30 @@ export const PACKET_SIZE = 3;
 export interface Deal {
   hands: Card[][];
   chien: Card[];
+}
+
+/**
+ * Make some seats' deals better, without ever arranging a hand.
+ *
+ * `deal` is run `tries` times from the same seeded generator and the deal that
+ * is best for `seats` is kept. Every candidate is an ordinary shuffle, so no
+ * hand is ever built by hand and the result is still a pure function of the seed.
+ * `tries: 1` is an ordinary deal.
+ */
+export interface Favour {
+  seats: readonly number[];
+  tries: number;
+}
+
+/**
+ * A rough worth for a hand, in half-points: card points, a premium for each bout
+ * (they decide the contract) and a little for length in trumps. It only has to
+ * order hands, not price them, so it is deliberately simple.
+ */
+export function handStrength(hand: readonly Card[]): number {
+  const trumps = hand.filter(isTrump);
+  const high = trumps.filter((c) => rankOf(c) >= 16).length;
+  return sumPoints2(hand) + 12 * countBouts(hand) + 3 * trumps.length + 2 * high;
 }
 
 /** Play (and dealing) runs anticlockwise, which is simply the next seat index. */
@@ -67,7 +91,25 @@ export function chienPositions(chienSize: number, rng: Rng): number[] {
  * with the player to the dealer's right; the chien is built one card at a time
  * as the deal goes round.
  */
-export function deal(playerCount: PlayerCount, dealer: number, rng: Rng): Deal {
+export function deal(playerCount: PlayerCount, dealer: number, rng: Rng, favour?: Favour): Deal {
+  const tries = favour && favour.seats.length > 0 ? Math.max(1, Math.floor(favour.tries)) : 1;
+  let best = dealOnce(playerCount, dealer, rng);
+  if (!favour || tries === 1) return best;
+  const worth = (d: Deal): number =>
+    favour.seats.reduce((sum, seat) => sum + handStrength(d.hands[seat] ?? []), 0);
+  let bestWorth = worth(best);
+  for (let i = 1; i < tries; i++) {
+    const candidate = dealOnce(playerCount, dealer, rng);
+    const w = worth(candidate);
+    if (w > bestWorth) {
+      best = candidate;
+      bestWorth = w;
+    }
+  }
+  return best;
+}
+
+function dealOnce(playerCount: PlayerCount, dealer: number, rng: Rng): Deal {
   const { cardsPerPlayer, chienSize } = LAYOUT[playerCount];
   const deck = shuffle([...DECK], rng);
 

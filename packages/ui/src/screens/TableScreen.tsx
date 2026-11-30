@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { auction, standing } from '../state/insight.ts';
 import { useWakeLock } from '../state/useWakeLock.ts';
+import { useFeedback } from '../state/useFeedback.ts';
 import { useSettings } from '../state/settings.ts';
 import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
 import {
@@ -17,17 +18,21 @@ import { CONFIG, chooseEcart } from '@tarot/bots';
 import type { SessionSnapshot } from '@tarot/net';
 import { ActionBar } from '../components/ActionBar.tsx';
 import { CardFace } from '../cards/CardFace.tsx';
+import { BidHint } from '../components/BidHint.tsx';
 import { CalledKing } from '../components/CalledKing.tsx';
+import { GuideCoach } from '../components/GuideCoach.tsx';
 import { Hand } from '../components/Hand.tsx';
 import { TrickHistory } from '../components/LastTrick.tsx';
 import { PlayerBadge } from '../components/PlayerBadge.tsx';
+import { ReactionPicker, SeatReaction } from '../components/Reactions.tsx';
 import { RoundScore } from '../components/RoundScore.tsx';
 import { Scoreboard } from '../components/Scoreboard.tsx';
 import { Sheet } from '../components/Sheet.tsx';
+import { LiveAnnouncer } from '../components/LiveAnnouncer.tsx';
 import { Toast } from '../components/Toast.tsx';
 import { TrickArea, seatAnchor } from '../components/TrickArea.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { bidLabel, illegalLabel, poigneeLabel } from '../state/labels.ts';
+import { bidLabel, cardLabel, illegalLabel, poigneeLabel } from '../state/labels.ts';
 import { affordances, ecartState, reasonFor } from '../state/moves.ts';
 import type { GameApi } from '../state/gameApi.ts';
 
@@ -41,9 +46,11 @@ export interface TableScreenProps {
   /** Absent where there is no settings screen to go to (tests). */
   onSettings?(): void;
   onQuit(): void;
+  /** Solo play: the first-hand guide and the bid hint exist here and nowhere else. */
+  solo?: boolean;
 }
 
-export function TableScreen({ game, view, session, onRules, onSettings, onQuit }: TableScreenProps): JSX.Element {
+export function TableScreen({ game, view, session, onRules, onSettings, onQuit, solo = false }: TableScreenProps): JSX.Element {
   const { t } = useI18n();
   const { settings } = useSettings();
   const [chosen, setChosen] = useState<Card[]>([]);
@@ -55,6 +62,7 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
 
   // Phones dim and lock between turns; keep the screen on while a hand is dealt.
   useWakeLock(settings.keepAwake);
+  useFeedback(view);
   // Back during a hand opens the menu, where quitting is one more deliberate tap.
   useBackHandler(() => setMenuOpen(true), BACK_LEVEL.screen);
   /** With confirm-before-play on, the card a first tap has lifted. */
@@ -211,6 +219,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
         </button>
       </div>
 
+      <LiveAnnouncer view={view} seatName={seatName} />
+
       <RoundScore view={view} />
 
       {view.phase === 'bidding' && (
@@ -241,9 +251,15 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
             type="button"
             className="last-trick-mini"
             aria-label={t.table.lastTrick}
+            aria-describedby="last-trick-desc"
             onClick={() => setLastTrickOpen(true)}
           >
             <span className="title">{t.table.lastTrick}</span>
+            <span id="last-trick-desc" className="sr-only">
+              {lastTrick.plays
+                .map((p) => t.a11y.cardBy(cardLabel(p.card as Card, t), seatName(p.player)))
+                .join(', ')}
+            </span>
             <span className="cards">
               {lastTrick.plays.map((play) => (
                 <span
@@ -268,6 +284,7 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
           const anchor = seatAnchor(i + 1, view.playerCount);
           return (
             <div key={seat} className={`seat seat-${anchor.side}`} style={anchor.style}>
+              <SeatReaction game={game} seat={seat} />
               <PlayerBadge seat={info} view={view} tricks={tricksBy[seat] as number} />
             </div>
           );
@@ -282,6 +299,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
             game.dismissRejection();
           }}
         />
+        {solo && <GuideCoach view={view} myTurn={can.myTurn} solo />}
+        {solo && view.phase === 'bidding' && can.myTurn && <BidHint view={view} />}
         <ActionBar
         view={view}
         can={can}
@@ -317,6 +336,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
         }}
         />
       </div>
+
+      <ReactionPicker game={game} self={view.self} />
 
       <div className="self-strip">
         <span className="name">{seatName(view.self)}</span>

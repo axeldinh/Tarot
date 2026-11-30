@@ -71,12 +71,46 @@ two browsers reaching it over the real internet rather than one machine's
 loopback — and that's the one-time setup above, for someone with Cloudflare
 access to close.
 
+## Limits
+
+The relay is public, so `TableRoom` enforces these per room (constants and
+close codes in `src/room.ts`, tests in `test/room.test.ts`). A socket that
+breaks one is closed on its own; nobody else at the table is affected.
+
+| Limit | Value | Close code | Why this number |
+| --- | --- | --- | --- |
+| Peers per room | 8 | 4001 | A table is at most 5 seats; 3 spare cover a guest reconnecting before their dead socket is noticed. A host re-taking the seat replaces the old host, so it is never refused. |
+| Inbound frame size | 64 KB (bytes) | 4002 | The largest real frame is one `PlayerView`, a few KB. Measured in UTF-8 bytes. |
+| Message rate | burst 100, refill 50/s, per socket | 4003 | The host sends one frame per seat per state change (under 10 for a whole table's fan-out); bots at natural pace make a few changes a second. This is several times that and still ends a flood in about 2 s. |
+
+Over the rate limit the socket is closed rather than having frames silently
+dropped, because a dropped game message would desynchronise the table without
+anyone knowing. `RelayTransport` turns the code into a one-shot error ("the
+table is full", ...) and never reconnects by itself.
+
+## Restricting origins
+
+`ALLOWED_ORIGINS` (comma-separated, exact match, e.g.
+`https://axeldinh.github.io`) restricts which web pages may open a socket. It
+is **unset by default** so `wrangler dev` and local UI development work with no
+setup, which also means the deployed relay currently accepts any origin and
+anyone who learns the URL can spend its free quota. Browsers always send
+`Origin`; a non-browser client that omits it is refused once the variable is set.
+
+It is deliberately **not** set in `wrangler.toml` or `deploy-relay.yml`:
+`wrangler dev` reads the same file, so it would lock out `localhost` (and the
+Playwright smoke test), and a value baked in for the wrong origin would break
+the live table play on the next push to `main`. To turn it on for production,
+set `ALLOWED_ORIGINS` as a plain-text variable on the Worker in the Cloudflare
+dashboard (Workers & Pages, tarot-relay, Settings, Variables) and then test a
+table from the live site; or put a `[env.production.vars]` block in
+`wrangler.toml` and add `--env production` to the deploy step together.
+
 ## Privacy and cost
 
 No account system, no database, no logging beyond whatever Cloudflare's
 platform does by default. A room's state — who is connected, which peer id is
 the host — lives only in the Durable Object's memory for as long as somebody
 is connected to that table, and is gone once everybody leaves. The free plan
-comfortably covers a private app with a handful of concurrent tables; set
-`ALLOWED_ORIGINS` in `wrangler.toml` once the app's URL is public knowledge, to
-stop unrelated traffic from spending the free quota.
+comfortably covers a private app with a handful of concurrent tables; see
+"Restricting origins" above to stop unrelated traffic from spending the free quota.
