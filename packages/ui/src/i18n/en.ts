@@ -229,6 +229,33 @@ export const en: Dict = {
     total2: 'Total',
     chien: 'The chien',
   },
+  summary: {
+    heading: 'What decided the hand',
+    chelem: (side: 'taker' | 'defence', points: number, announcedFailed: boolean) =>
+      announcedFailed
+        ? `The announced chelem failed (-${points} for the taker)`
+        : side === 'taker'
+          ? `The taker's side won every trick: chelem (+${points})`
+          : `The defence won every trick: chelem (${points} to the defence)`,
+    petit: (points: number) =>
+      points > 0
+        ? `The taker's side won the Petit on the last trick (+${points})`
+        : `The Petit was lost on the last trick (${points})`,
+    allBouts: (side: 'taker' | 'defence', target: number) =>
+      side === 'taker'
+        ? `All three bouts went to the taker's side: only ${target} points needed`
+        : `All three bouts went to the defence: the taker needed ${target} points`,
+    bouts: (bouts: number, taken: string, target: number) =>
+      `The taker's side held ${bouts} bout${bouts === 1 ? '' : 's'}: ${taken} points against a target of ${target}`,
+    close: (by: string, made: boolean) =>
+      made
+        ? `Made by just ${by} point${by === '1' ? '' : 's'}`
+        : `Missed by just ${by} point${by === '1' ? '' : 's'}`,
+    poignee: (side: 'taker' | 'defence', points: number) =>
+      side === 'taker' ? `Poignée +${points} for the taker's side` : `Poignée ${points} went to the defence`,
+    misere: (who: string, kind: 'atouts' | 'tetes') =>
+      `${who} declared a misère of ${kind === 'atouts' ? 'trumps' : 'heads'}, paid by every other player`,
+  },
   scoreboard: {
     heading: 'Scores so far',
     hand: 'Hand',
@@ -283,6 +310,8 @@ export const en: Dict = {
     largeCardsHint: 'To read your hand from further away.',
     fourColour: 'Four-colour deck',
     fourColourHint: 'Clubs in green, diamonds in orange.',
+    leftHanded: 'Left-handed layout',
+    leftHandedHint: 'Mirrors the action buttons so the main one sits under the left thumb.',
     keepAwake: 'Keep the screen on',
     keepAwakeHint: 'During a hand only.',
     language: 'Language',

@@ -1,8 +1,9 @@
 import type { JSX } from 'react';
-import { Bid, type Card, type HandResult } from '@tarot/engine';
+import { Bid, type Card, type CompletedTrick, type HandResult } from '@tarot/engine';
 import type { SessionSnapshot } from '@tarot/net';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { describeFact, summarize } from '../state/summary.ts';
 import { bidLabel, formatPoints, formatSigned } from '../state/labels.ts';
 
 export interface ScoreBreakdownProps {
@@ -13,6 +14,8 @@ export interface ScoreBreakdownProps {
   self?: number | null;
   /** The chien, when it was turned face up for everyone during the hand. */
   chien?: readonly Card[];
+  /** The tricks played face up, for the "what decided it" lines. */
+  tricks?: readonly CompletedTrick[];
 }
 
 function Line({ label, value, total }: { label: string; value: string; total?: boolean }): JSX.Element {
@@ -31,7 +34,7 @@ function Line({ label, value, total }: { label: string; value: string; total?: b
  * first — what this hand did to them — and keeps "next hand" in reach however
  * long the breakdown runs.
  */
-export function ScoreBreakdown({ result, session, onNext, self = null, chien = [] }: ScoreBreakdownProps): JSX.Element {
+export function ScoreBreakdown({ result, session, onNext, self = null, chien = [], tricks = [] }: ScoreBreakdownProps): JSX.Element {
   const { t } = useI18n();
   const name = (seat: number): string => session.seats[seat]?.name ?? `#${seat + 1}`;
 
@@ -53,6 +56,7 @@ export function ScoreBreakdown({ result, session, onNext, self = null, chien = [
       : t.score.alone;
   const mine = self !== null ? result.deltas[self] : undefined;
   const contract = bidLabel(result.contract as Bid, t);
+  const facts = summarize(result, tricks);
 
   return (
     <div className="screen" data-testid="score-breakdown">
@@ -79,6 +83,17 @@ export function ScoreBreakdown({ result, session, onNext, self = null, chien = [
       <div className={`verdict ${result.made ? 'made' : 'failed'}`}>
         {result.made ? t.score.made : t.score.failed}
       </div>
+
+      {facts.length > 0 && (
+        <section className="decided" data-testid="decided" aria-label={t.summary.heading}>
+          <h3>{t.summary.heading}</h3>
+          <ul>
+            {facts.map((fact, i) => (
+              <li key={i}>{describeFact(fact, t, name, formatPoints)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {chien.length > 0 && (
         <div style={{ marginBottom: 12 }}>

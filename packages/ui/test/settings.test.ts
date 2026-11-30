@@ -8,8 +8,15 @@ afterEach(() => localStorage.clear());
 describe('the settings', () => {
   it('start from the defaults and come back as they were saved', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
-    saveSettings({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false });
-    expect(loadSettings()).toEqual({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false });
+    saveSettings({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false, leftHanded: true });
+    expect(loadSettings()).toEqual({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false, leftHanded: true });
+  });
+
+  it('read an older save without the left-handed flag as off, and ignore a junk one', () => {
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ pace: 'fast' }));
+    expect(loadSettings().leftHanded).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ leftHanded: 'yes' }));
+    expect(loadSettings().leftHanded).toBe(false);
   });
 
   it('ignore junk rather than trust it', () => {

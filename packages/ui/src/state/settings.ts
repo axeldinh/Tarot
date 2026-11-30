@@ -17,6 +17,8 @@ export interface Settings {
   /** Clubs green and diamonds orange, so all four suits differ at a glance. */
   fourColour: boolean;
   keepAwake: boolean;
+  /** Mirrors the action buttons for a phone held in the left hand. */
+  leftHanded: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   largeCards: false,
   fourColour: false,
   keepAwake: true,
+  leftHanded: false,
 };
 
 const KEY = 'tarot.settings.v1';
@@ -50,6 +53,7 @@ export function loadSettings(): Settings {
       largeCards: flag(parsed.largeCards, DEFAULT_SETTINGS.largeCards),
       fourColour: flag(parsed.fourColour, DEFAULT_SETTINGS.fourColour),
       keepAwake: flag(parsed.keepAwake, DEFAULT_SETTINGS.keepAwake),
+      leftHanded: flag(parsed.leftHanded, DEFAULT_SETTINGS.leftHanded),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

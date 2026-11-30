@@ -148,6 +148,9 @@ export function App({
     root.toggle('large-cards', settings.largeCards);
     root.toggle('four-colour', settings.fourColour);
   }, [settings.largeCards, settings.fourColour]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('left-handed', settings.leftHanded);
+  }, [settings.leftHanded]);
   // A solo game keeps the pace it was dealt with; a shared table always runs
   // at the normal pace, so every device animates in step with the host.
   const timing = useMemo<Timing>(
@@ -504,6 +507,7 @@ export function App({
                 onNext={() => game.nextHand()}
                 self={game.seat}
                 chien={view.revealedChien}
+                tricks={view.tricks}
               />
             }
           />

@@ -1483,3 +1483,22 @@ table.scores tr.total th {
   padding: 4px 0;
   font-size: 14px;
 }
+
+/* --- left-handed layout --------------------------------------------------- */
+/* The action buttons run from the right edge, so the main one (first in the
+   DOM) sits under the left thumb, and the bid ladder reads right to left. */
+html.left-handed .actions .row { flex-direction: row-reverse; }
+html.left-handed .actions .ladder { direction: rtl; }
+html.left-handed .actions .ladder > * { direction: ltr; }
+html.left-handed .actions .prompt { text-align: right; }
+
+/* --- hand-end summary ------------------------------------------------------ */
+.decided {
+  margin: 4px 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--gold);
+  background: var(--paper-deep);
+  border-radius: 6px;
+}
+.decided h3 { margin: 0 0 4px; font-size: 14px; }
+.decided ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.4; }
