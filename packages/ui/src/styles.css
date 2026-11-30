@@ -1430,3 +1430,56 @@ table.scores tr.total th {
   .sheet-inner { max-height: 94%; border-radius: 16px; max-width: min(100vw, 640px); }
   .trick-history { max-height: none; overflow: visible; }
 }
+
+/* The one-line description under the bot level choice. Two lines are reserved
+   so the form below does not jump as the choice changes. */
+.hint {
+  margin: 8px 2px 0;
+  min-height: 2.8em;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-dim);
+}
+
+/* Statistics */
+.stats h3 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.stats h3:first-child {
+  margin-top: 0;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+.stat-grid > div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--paper-deep);
+}
+.stat-grid b {
+  font: 600 26px/1.1 var(--serif);
+}
+.stat-grid b.neg {
+  color: var(--accent);
+}
+.stat-grid span {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 14px;
+}

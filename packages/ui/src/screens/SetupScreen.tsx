@@ -14,6 +14,7 @@ export interface SetupScreenProps {
   onDiscardSaved(): void;
   onRules(): void;
   onSettings(): void;
+  onStats(): void;
   onTablePlay(name: string): void;
 }
 
@@ -31,6 +32,7 @@ export function SetupScreen({
   onDiscardSaved,
   onRules,
   onSettings,
+  onStats,
   onTablePlay,
 }: SetupScreenProps): JSX.Element {
   const { t, lang, setLang } = useI18n();
@@ -125,6 +127,9 @@ export function SetupScreen({
               </button>
             ))}
           </div>
+          <p className="hint" aria-live="polite">
+            {t.levelHint[level]}
+          </p>
         </div>
 
         <div className="field">
@@ -163,6 +168,9 @@ export function SetupScreen({
         </button>
         <button type="button" className="ghost" onClick={onRules}>
           {t.setup.rules}
+        </button>
+        <button type="button" className="ghost" onClick={onStats}>
+          {t.stats.open}
         </button>
       </div>
     </div>

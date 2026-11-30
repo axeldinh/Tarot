@@ -4,6 +4,7 @@ import type { Action } from '@tarot/engine';
 import type { GameApi } from './gameApi.ts';
 import { clearGame, saveGame, type GameConfig, type SavedGame } from './storage.ts';
 import { timingFor } from './settings.ts';
+import { foldRecords, loadStats, saveStats } from './stats.ts';
 
 export interface SoloGameApi extends GameApi {
   /** Always present in solo play, which is the only place it exists. */
@@ -73,6 +74,26 @@ export function useSoloGame(config: GameConfig | null, resume: SavedGame | null)
     if (state.session.handsDealt === 0) return;
     saveGame({ config, session: state.session });
   }, [config, state.session]);
+
+  // Count each finished hand into the lifetime statistics exactly once. The
+  // cursor is per session: a resumed game starts at the hands it already holds,
+  // which were counted in the sitting that played them.
+  const counted = useRef<{ id: string; hands: number } | null>(null);
+  useEffect(() => {
+    const session = state.session;
+    if (!config || !session) return;
+    const seen = counted.current;
+    if (!seen || seen.id !== session.id) {
+      counted.current = { id: session.id, hands: session.hands.length };
+      return;
+    }
+    if (session.hands.length <= seen.hands) {
+      seen.hands = Math.min(seen.hands, session.hands.length);
+      return;
+    }
+    saveStats(foldRecords(loadStats(), session.hands, seen.hands, state.seat ?? 0));
+    seen.hands = session.hands.length;
+  }, [config, state.session, state.seat]);
 
   const play = useCallback((action: Action) => game?.client.play(action), [game]);
   const undo = useCallback(() => game?.client.undo(), [game]);
