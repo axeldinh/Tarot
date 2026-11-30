@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { auction, standing } from '../state/insight.ts';
 import { useWakeLock } from '../state/useWakeLock.ts';
+import { useFeedback } from '../state/useFeedback.ts';
 import { useSettings } from '../state/settings.ts';
 import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
 import {
@@ -55,6 +56,7 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
 
   // Phones dim and lock between turns; keep the screen on while a hand is dealt.
   useWakeLock(settings.keepAwake);
+  useFeedback(view);
   // Back during a hand opens the menu, where quitting is one more deliberate tap.
   useBackHandler(() => setMenuOpen(true), BACK_LEVEL.screen);
   /** With confirm-before-play on, the card a first tap has lifted. */

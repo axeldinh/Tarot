@@ -106,6 +106,8 @@ export function SettingsScreen({ onBack }: { onBack(): void }): JSX.Element {
       <h3>{t.settings.device}</h3>
       <div className="group">
         <Toggle label={t.settings.keepAwake} hint={t.settings.keepAwakeHint} {...flag('keepAwake')} />
+        <Toggle label={t.settings.sound} hint={t.settings.soundHint} {...flag('sound')} />
+        <Toggle label={t.settings.haptics} hint={t.settings.hapticsHint} {...flag('haptics')} />
       </div>
     </div>
   );

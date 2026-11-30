@@ -285,6 +285,10 @@ export const en: Dict = {
     fourColourHint: 'Clubs in green, diamonds in orange.',
     keepAwake: 'Keep the screen on',
     keepAwakeHint: 'During a hand only.',
+    sound: 'Sounds',
+    soundHint: 'A small noise for cards, tricks and your turn. No audio files: it is all synthesised.',
+    haptics: 'Vibration',
+    hapticsHint: 'Short vibrations at the same moments, where the phone supports it.',
     language: 'Language',
   },
   common: {

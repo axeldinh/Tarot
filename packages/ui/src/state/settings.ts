@@ -17,6 +17,10 @@ export interface Settings {
   /** Clubs green and diamonds orange, so all four suits differ at a glance. */
   fourColour: boolean;
   keepAwake: boolean;
+  /** Synthesised card, trick and turn sounds. Off until asked for. */
+  sound: boolean;
+  /** Short vibrations for the same moments, where the device has a motor. */
+  haptics: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +29,8 @@ export const DEFAULT_SETTINGS: Settings = {
   largeCards: false,
   fourColour: false,
   keepAwake: true,
+  sound: false,
+  haptics: false,
 };
 
 const KEY = 'tarot.settings.v1';
@@ -50,6 +56,8 @@ export function loadSettings(): Settings {
       largeCards: flag(parsed.largeCards, DEFAULT_SETTINGS.largeCards),
       fourColour: flag(parsed.fourColour, DEFAULT_SETTINGS.fourColour),
       keepAwake: flag(parsed.keepAwake, DEFAULT_SETTINGS.keepAwake),
+      sound: flag(parsed.sound, DEFAULT_SETTINGS.sound),
+      haptics: flag(parsed.haptics, DEFAULT_SETTINGS.haptics),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
