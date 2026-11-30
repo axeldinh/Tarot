@@ -8,8 +8,29 @@ afterEach(() => localStorage.clear());
 describe('the settings', () => {
   it('start from the defaults and come back as they were saved', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
-    saveSettings({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false });
-    expect(loadSettings()).toEqual({ pace: 'fast', confirmPlay: true, largeCards: true, fourColour: true, keepAwake: false });
+    const saved = {
+      pace: 'fast',
+      confirmPlay: true,
+      largeCards: true,
+      fourColour: true,
+      keepAwake: false,
+      sound: true,
+      haptics: true,
+    } as const;
+    saveSettings(saved);
+    expect(loadSettings()).toEqual(saved);
+  });
+
+  it('keep sound and haptics off by default, and for old saves that lack them', () => {
+    expect(DEFAULT_SETTINGS.sound).toBe(false);
+    expect(DEFAULT_SETTINGS.haptics).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ pace: 'fast', keepAwake: false }));
+    const loaded = loadSettings();
+    expect(loaded.pace).toBe('fast');
+    expect(loaded.sound).toBe(false);
+    expect(loaded.haptics).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ sound: 'loud', haptics: 1 }));
+    expect(loadSettings().sound).toBe(false);
   });
 
   it('ignore junk rather than trust it', () => {

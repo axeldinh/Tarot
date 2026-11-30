@@ -290,6 +290,10 @@ export const fr = {
     fourColourHint: 'Trèfle en vert, carreau en orange.',
     keepAwake: 'Garder l’écran allumé',
     keepAwakeHint: 'Pendant une donne seulement.',
+    sound: 'Sons',
+    soundHint: 'Un petit bruit pour les cartes, les plis et votre tour. Aucun fichier : tout est synthétisé.',
+    haptics: 'Vibrations',
+    hapticsHint: 'De courtes vibrations aux mêmes moments, si le téléphone le permet.',
     language: 'Langue',
   },
   common: {
