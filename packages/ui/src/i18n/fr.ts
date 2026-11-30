@@ -66,6 +66,19 @@ export const fr = {
     shareLink: 'Envoyer le lien',
     shareText: (code: string) => `Rejoignez ma tablée de tarot : code ${code}`,
   },
+  social: {
+    reactionsLabel: 'Réactions rapides',
+    reactionsOpen: 'Réagir',
+    reactions: {
+      'well-played': 'Bien joué',
+      oops: 'Oups',
+      'nice-hand': 'Belle main',
+      thanks: 'Merci',
+    },
+    said: (name: string, text: string) => `${name} : ${text}`,
+    qrLabel: "QR code du lien d'invitation",
+    qrCaption: 'Ou faites scanner ce code',
+  },
   levelHint: {
     debutant: 'Annonce un peu trop haut et joue au jugé, sans calcul. Pour apprendre sans pression.',
     normal: 'Calcule avant de jouer chaque carte en simulant la suite du pli. Un adversaire solide.',

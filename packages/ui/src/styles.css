@@ -968,6 +968,69 @@ input[type='text'] {
 .row-buttons button {
   flex: 1;
 }
+/* Always dark on white, whatever the theme: a scanner needs the contrast. */
+.invite-qr {
+  margin: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.invite-qr svg {
+  width: min(220px, 60vw);
+  height: auto;
+  border-radius: 6px;
+}
+.invite-qr figcaption {
+  font-size: 12px;
+}
+/* Quick reactions: a bubble by the sender's name tag, and a small picker. */
+.reaction-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 4px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: reaction-pop 0.18s ease-out;
+}
+@keyframes reaction-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.9);
+  }
+}
+.reaction-anchor {
+  position: relative;
+}
+.reaction-picker {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+.reaction-picker button {
+  font-size: 12px;
+  padding: 4px 9px;
+}
+.reaction-picker .reaction-bubble {
+  bottom: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-bubble {
+    animation: none;
+  }
+}
 .contents {
   display: flex;
   flex-wrap: wrap;

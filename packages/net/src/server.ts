@@ -1,5 +1,5 @@
 import { GameHost, type HostOptions, type Rejection } from './host.ts';
-import type { ClientMessage, ServerMessage, SeatKind } from './protocol.ts';
+import { isReactionId, type ClientMessage, type ServerMessage, type SeatKind } from './protocol.ts';
 import { HOST, type PeerId, type Transport } from './transport.ts';
 import type { Level } from '@tarot/bots';
 
@@ -18,9 +18,16 @@ export class TableServer {
   private readonly unsubscribe: (() => void)[] = [];
   /** The peer allowed to start the table and arrange the seats. */
   private hostPeer: PeerId | null;
+  private readonly now: () => number;
+  /** When each seat last got a reaction through. */
+  private readonly lastReaction = new Map<number, number>();
 
-  constructor(transport: Transport, options: HostOptions & { hostPeer?: PeerId }) {
+  constructor(
+    transport: Transport,
+    options: HostOptions & { hostPeer?: PeerId; now?: () => number },
+  ) {
     this.transport = transport;
+    this.now = options.now ?? Date.now;
     this.host = new GameHost(options);
     this.hostPeer = options.hostPeer ?? null;
 
@@ -79,6 +86,20 @@ export class TableServer {
       case 'next-hand': {
         if (this.seatOf.get(from) === undefined) return this.refuse(from, NOT_SEATED);
         this.refuse(from, this.host.nextHand());
+        return;
+      }
+      case 'react': {
+        // Chatter, not play: no rejection toasts, no game state. A bad id or
+        // a seat that is talking too fast is simply not repeated.
+        const seat = this.seatOf.get(from);
+        if (seat === undefined || !isReactionId(message.id)) return;
+        const at = this.now();
+        const last = this.lastReaction.get(seat);
+        if (last !== undefined && at - last < REACTION_GAP_MS) return;
+        this.lastReaction.set(seat, at);
+        for (const peer of this.seatOf.keys()) {
+          this.send(peer, { type: 'reaction', seat, id: message.id });
+        }
         return;
       }
       case 'set-seat': {
@@ -140,6 +161,9 @@ export class TableServer {
     this.transport.close();
   }
 }
+
+/** Least time between two reactions from one seat. */
+export const REACTION_GAP_MS = 1500;
 
 const NOT_SEATED: Rejection = { code: 'not-seated', message: 'You are not sitting at this table' };
 const NOT_OWNER: Rejection = {

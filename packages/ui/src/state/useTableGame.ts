@@ -277,6 +277,8 @@ export function useTable(live: Live | null, role: TableRole): TableGameApi {
     setSeat: (seat, kind, level) => live?.client.setSeat(seat, kind, level),
     start: () => live?.client.start(),
     leave: () => live?.client.leave(),
+    react: (id) => live?.client.react(id),
+    onReaction: (listener) => live?.client.onReaction(listener) ?? (() => {}),
     dismissRejection: () => {
       live?.client.dismissRejection();
       force((n) => n + 1);

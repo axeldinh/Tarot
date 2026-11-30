@@ -22,6 +22,7 @@ import { CalledKing } from '../components/CalledKing.tsx';
 import { Hand } from '../components/Hand.tsx';
 import { TrickHistory } from '../components/LastTrick.tsx';
 import { PlayerBadge } from '../components/PlayerBadge.tsx';
+import { ReactionPicker, SeatReaction } from '../components/Reactions.tsx';
 import { RoundScore } from '../components/RoundScore.tsx';
 import { Scoreboard } from '../components/Scoreboard.tsx';
 import { Sheet } from '../components/Sheet.tsx';
@@ -270,6 +271,7 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
           const anchor = seatAnchor(i + 1, view.playerCount);
           return (
             <div key={seat} className={`seat seat-${anchor.side}`} style={anchor.style}>
+              <SeatReaction game={game} seat={seat} />
               <PlayerBadge seat={info} view={view} tricks={tricksBy[seat] as number} />
             </div>
           );
@@ -319,6 +321,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
         }}
         />
       </div>
+
+      <ReactionPicker game={game} self={view.self} />
 
       <div className="self-strip">
         <span className="name">{seatName(view.self)}</span>

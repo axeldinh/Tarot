@@ -65,6 +65,19 @@ export const en: Dict = {
     shareText: (code: string) => `Join my tarot table: code ${code}`,
     resuming: 'Rejoining the table…',
   },
+  social: {
+    reactionsLabel: 'Quick reactions',
+    reactionsOpen: 'React',
+    reactions: {
+      'well-played': 'Well played',
+      oops: 'Oops',
+      'nice-hand': 'Nice hand',
+      thanks: 'Thanks',
+    },
+    said: (name: string, text: string) => `${name}: ${text}`,
+    qrLabel: 'QR code for the invite link',
+    qrCaption: 'Or let them scan this code',
+  },
   levelHint: {
     debutant: 'Bids a little too high and plays by feel, with no look-ahead. For learning without pressure.',
     normal: 'Looks ahead before each card by simulating how the hand could play out. A solid opponent.',

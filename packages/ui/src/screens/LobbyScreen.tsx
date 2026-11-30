@@ -1,5 +1,6 @@
 import { useState, type JSX } from 'react';
 import type { SessionSnapshot, SeatKind } from '@tarot/net';
+import { InviteQr } from '../components/InviteQr.tsx';
 import { SeatList } from '../components/SeatList.tsx';
 import { useI18n } from '../i18n/index.ts';
 
@@ -72,6 +73,7 @@ export function LobbyScreen({
           </button>
         </div>
       )}
+      {code && isOwner && <InviteQr link={invite} />}
       <p className="muted">{waiting > 0 ? t.table_play.waiting : ''}</p>
 
       <SeatList seats={session.seats} self={self} canArrange={isOwner} onSetSeat={onSetSeat} />
