@@ -18,7 +18,9 @@ import { CONFIG, chooseEcart } from '@tarot/bots';
 import type { SessionSnapshot } from '@tarot/net';
 import { ActionBar } from '../components/ActionBar.tsx';
 import { CardFace } from '../cards/CardFace.tsx';
+import { BidHint } from '../components/BidHint.tsx';
 import { CalledKing } from '../components/CalledKing.tsx';
+import { GuideCoach } from '../components/GuideCoach.tsx';
 import { Hand } from '../components/Hand.tsx';
 import { TrickHistory } from '../components/LastTrick.tsx';
 import { PlayerBadge } from '../components/PlayerBadge.tsx';
@@ -44,9 +46,11 @@ export interface TableScreenProps {
   /** Absent where there is no settings screen to go to (tests). */
   onSettings?(): void;
   onQuit(): void;
+  /** Solo play: the first-hand guide and the bid hint exist here and nowhere else. */
+  solo?: boolean;
 }
 
-export function TableScreen({ game, view, session, onRules, onSettings, onQuit }: TableScreenProps): JSX.Element {
+export function TableScreen({ game, view, session, onRules, onSettings, onQuit, solo = false }: TableScreenProps): JSX.Element {
   const { t } = useI18n();
   const { settings } = useSettings();
   const [chosen, setChosen] = useState<Card[]>([]);
@@ -295,6 +299,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
             game.dismissRejection();
           }}
         />
+        {solo && <GuideCoach view={view} myTurn={can.myTurn} solo />}
+        {solo && view.phase === 'bidding' && can.myTurn && <BidHint view={view} />}
         <ActionBar
         view={view}
         can={can}
