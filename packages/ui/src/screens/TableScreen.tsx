@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { auction, standing } from '../state/insight.ts';
 import { useWakeLock } from '../state/useWakeLock.ts';
+import { useSettings } from '../state/settings.ts';
+import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
 import {
   Bid,
   LAYOUT,
@@ -24,7 +26,7 @@ import { Sheet } from '../components/Sheet.tsx';
 import { Toast } from '../components/Toast.tsx';
 import { TrickArea, seatAnchor } from '../components/TrickArea.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { bidLabel, illegalLabel } from '../state/labels.ts';
+import { bidLabel, illegalLabel, poigneeLabel } from '../state/labels.ts';
 import { affordances, ecartState, reasonFor } from '../state/moves.ts';
 import type { GameApi } from '../state/gameApi.ts';
 
@@ -35,11 +37,14 @@ export interface TableScreenProps {
   view: PlayerView;
   session: SessionSnapshot;
   onRules(): void;
+  /** Absent where there is no settings screen to go to (tests). */
+  onSettings?(): void;
   onQuit(): void;
 }
 
-export function TableScreen({ game, view, session, onRules, onQuit }: TableScreenProps): JSX.Element {
+export function TableScreen({ game, view, session, onRules, onSettings, onQuit }: TableScreenProps): JSX.Element {
   const { t } = useI18n();
+  const { settings } = useSettings();
   const [chosen, setChosen] = useState<Card[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -48,7 +53,11 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
   const [confirmQuit, setConfirmQuit] = useState(false);
 
   // Phones dim and lock between turns; keep the screen on while a hand is dealt.
-  useWakeLock(true);
+  useWakeLock(settings.keepAwake);
+  // Back during a hand opens the menu, where quitting is one more deliberate tap.
+  useBackHandler(() => setMenuOpen(true), BACK_LEVEL.screen);
+  /** With confirm-before-play on, the card a first tap has lifted. */
+  const [selected, setSelected] = useState<Card | null>(null);
   /** Which hand the player waved the poignee offer away in. */
   const [poigneeDeclined, setPoigneeDeclined] = useState<number | null>(null);
 
@@ -102,10 +111,47 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
         );
         return;
       }
+      if (settings.confirmPlay) {
+        // First tap lifts it; tapping the lifted card again plays it.
+        if (selected !== card) {
+          setSelected(card);
+          return;
+        }
+      }
+      setSelected(null);
       game.play({ type: 'PlayCard', player: view.self, card });
     },
-    [view.phase, view.self, chienSize, game],
+    [view.phase, view.self, chienSize, game, settings.confirmPlay, selected],
   );
+
+  // What another player declares is news: say it once, as it happens.
+  const seen = useRef({ poignees: view.poignees.length, partner: view.partner, chelem: view.chelemAnnouncedBy });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { poignees: view.poignees.length, partner: view.partner, chelem: view.chelemAnnouncedBy };
+    const news: string[] = [];
+    for (const declared of view.poignees.slice(before.poignees)) {
+      if (declared.player !== view.self) {
+        news.push(t.poignee.shownBy(seatName(declared.player), poigneeLabel(declared.kind, t)));
+      }
+    }
+    if (before.chelem === null && view.chelemAnnouncedBy !== null && view.chelemAnnouncedBy !== view.self) {
+      news.push(t.chelem.announcedBy(seatName(view.chelemAnnouncedBy)));
+    }
+    if (
+      before.partner === null &&
+      view.partner !== null &&
+      view.partner !== view.taker &&
+      view.partner !== view.self
+    ) {
+      news.push(t.table.partnerRevealed(seatName(view.partner)));
+    }
+    if (news.length > 0) setNote(news.join(' · '));
+  }, [view.poignees, view.partner, view.chelemAnnouncedBy, view.self, view.taker, seatName, t]);
+
+  // A lifted card is only good for the turn it was lifted in.
+  const playsSoFar = (view.currentTrick?.plays.length ?? 0) + view.tricks.length * view.playerCount;
+  useEffect(() => setSelected(null), [playsSoFar, view.phase, session.handsDealt]);
 
   const onBlocked = useCallback(
     (card: Card) => {
@@ -258,6 +304,9 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
         onChelem={(announce) =>
           game.play({ type: 'AnnounceChelem', player: view.self, announce })
         }
+        selected={settings.confirmPlay ? selected : null}
+        onConfirmPlay={() => selected !== null && onCardTap(selected)}
+        onCancelPlay={() => setSelected(null)}
         onPoignee={(show) => {
           // Waving the offer away just puts the hand back in charge; the window
           // closes for real when the first card is played.
@@ -284,7 +333,7 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
       <Hand
         cards={view.hand}
         playable={playable}
-        chosen={new Set(chosen)}
+        chosen={new Set(view.phase === 'discard' ? chosen : selected !== null ? [selected] : [])}
         fromChien={view.phase === 'discard' && view.chien ? new Set(view.chien) : undefined}
         cardWidth={58}
         choosing={can.myTurn && (view.phase === 'playing' || view.phase === 'discard')}
@@ -307,6 +356,11 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
             <button type="button" onClick={onRules}>
               {t.table.rules}
             </button>
+            {onSettings && (
+              <button type="button" onClick={onSettings}>
+                {t.settings.open}
+              </button>
+            )}
             {confirmQuit ? (
               <>
                 <p className="note" role="alert">

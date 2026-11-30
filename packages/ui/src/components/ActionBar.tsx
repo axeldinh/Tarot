@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { Bid, isTrump, type Card, type PlayerView } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { bidLabel, formatPoints, poigneeLabel } from '../state/labels.ts';
+import { bidLabel, cardLabel, formatPoints, poigneeLabel } from '../state/labels.ts';
 import { CONTRACTS, MULTIPLIER, handStats } from '../state/insight.ts';
 
 const DOT = '\u00b7';
@@ -20,6 +20,10 @@ export interface ActionBarProps {
   onAutoEcart(): void;
   onChelem(announce: boolean): void;
   onPoignee(show: boolean): void;
+  /** With confirm-before-play on: the card lifted by a first tap. */
+  selected?: Card | null;
+  onConfirmPlay?(): void;
+  onCancelPlay?(): void;
 }
 
 /**
@@ -164,6 +168,22 @@ export function ActionBar(props: ActionBarProps): JSX.Element {
               </button>
               <button type="button" className="primary" onClick={() => props.onPoignee(true)}>
                 {t.poignee.show}
+              </button>
+            </div>
+          </div>
+        );
+      }
+      if (can.myTurn && props.selected !== undefined && props.selected !== null) {
+        const name = cardLabel(props.selected, t);
+        return (
+          <div className="actions">
+            <div className="prompt turn">{t.table.tapAgain}</div>
+            <div className="row">
+              <button type="button" className="ghost" onClick={props.onCancelPlay}>
+                {t.table.otherCard}
+              </button>
+              <button type="button" className="primary" onClick={props.onConfirmPlay}>
+                {t.table.playCard(name)}
               </button>
             </div>
           </div>

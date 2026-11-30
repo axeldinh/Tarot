@@ -1,17 +1,40 @@
 import type { JSX } from 'react';
 import { useI18n } from '../i18n/index.ts';
 import { RULES } from '../rules/content.ts';
+import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
 
 /** The rules reference and scoring cheat sheet. All local, works offline. */
 export function RulesScreen({ onBack }: { onBack(): void }): JSX.Element {
   const { lang, t } = useI18n();
   const sections = RULES[lang];
+  useBackHandler(onBack, BACK_LEVEL.screen);
 
   return (
     <div className="screen rules">
+      <div className="screen-head">
+        <button type="button" className="small ghost" onClick={onBack}>
+          {t.rules.back}
+        </button>
+      </div>
       <h2>{t.rules.heading}</h2>
+      <nav aria-label={t.rules.contents} className="contents">
+        {sections.map((section) => (
+          <a
+            key={section.id}
+            href={`#rules-${section.id}`}
+            onClick={(e) => {
+              // Scroll without adding a history entry: back is the back
+              // button's, and it should leave the rules, not the last section.
+              e.preventDefault();
+              document.getElementById(`rules-${section.id}`)?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
+            {section.title}
+          </a>
+        ))}
+      </nav>
       {sections.map((section) => (
-        <section key={section.id}>
+        <section key={section.id} id={`rules-${section.id}`}>
           <h3>{section.title}</h3>
           {section.blocks.map((block, i) => {
             if (block.kind === 'p') return <p key={i}>{block.text}</p>;

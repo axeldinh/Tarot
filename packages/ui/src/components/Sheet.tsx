@@ -1,5 +1,6 @@
 import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 import { useI18n } from '../i18n/index.ts';
+import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
 
 export interface SheetProps {
   title: string;
@@ -17,6 +18,7 @@ export function Sheet({ title, onClose, children }: SheetProps): JSX.Element {
   const inner = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  useBackHandler(onClose, BACK_LEVEL.sheet);
 
   useEffect(() => {
     inner.current?.focus();

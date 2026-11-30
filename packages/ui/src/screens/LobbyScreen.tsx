@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import type { SessionSnapshot, SeatKind } from '@tarot/net';
 import { SeatList } from '../components/SeatList.tsx';
 import { useI18n } from '../i18n/index.ts';
@@ -27,6 +27,9 @@ export function LobbyScreen({
   code,
 }: LobbyScreenProps): JSX.Element {
   const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const invite = code ? inviteLink(code) : '';
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const waiting = session.seats.filter(
     (s) => s.kind === 'human' && !s.connected && !s.standIn && !s.awaitingReturn,
   ).length;
@@ -38,10 +41,36 @@ export function LobbyScreen({
         <p className="muted">
           {t.table_play.shareCode}
           <br />
-          <strong data-testid="table-code" style={{ fontSize: '1.5em', letterSpacing: '0.15em' }}>
+          <strong data-testid="table-code" className="table-code">
             {code}
           </strong>
         </p>
+      )}
+      {code && (
+        <div className="row-buttons">
+          {canShare && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() =>
+                void navigator.share({ title: t.app.title, text: t.table_play.shareText(code), url: invite }).catch(() => {})
+              }
+            >
+              {t.table_play.shareLink}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              void navigator.clipboard
+                ?.writeText(invite)
+                .then(() => setCopied(true))
+                .catch(() => {})
+            }
+          >
+            {copied ? t.table_play.copied : t.table_play.copyCode}
+          </button>
+        </div>
       )}
       <p className="muted">{waiting > 0 ? t.table_play.waiting : ''}</p>
 
@@ -61,4 +90,21 @@ export function LobbyScreen({
       </div>
     </div>
   );
+}
+
+/**
+ * A link that opens this app straight on the join screen with the code filled
+ * in: the same page, with `?table=` added. Nothing about the table travels in
+ * it but the code the players would otherwise read out.
+ */
+export function inviteLink(code: string): string {
+  const here = globalThis.location;
+  if (!here) return `?table=${code}`;
+  return `${here.origin}${here.pathname}?table=${encodeURIComponent(code)}`;
+}
+
+/** The code an invite link carries, if this page was opened from one. */
+export function codeFromLink(search: string): string | null {
+  const code = new URLSearchParams(search).get('table');
+  return code && /^[a-z0-9]{4,12}$/i.test(code) ? code.toLowerCase() : null;
 }

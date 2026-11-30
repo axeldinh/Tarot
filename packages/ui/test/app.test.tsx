@@ -73,11 +73,13 @@ describe('the app', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Règles du jeu' }));
     });
     expect(screen.getByText('Règles et aide-mémoire')).toBeTruthy();
-    expect(screen.getByText('Les enchères')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Les enchères' })).toBeTruthy();
+    // The contents at the top lead to every section.
+    expect(screen.getByRole('navigation', { name: 'Sommaire' }).querySelectorAll('a').length).toBeGreaterThan(4);
     expect(screen.getByText(/base = 25/)).toBeTruthy();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Retour' })[0] as HTMLElement);
     });
     expect(screen.getByText('Nouvelle partie')).toBeTruthy();
   });

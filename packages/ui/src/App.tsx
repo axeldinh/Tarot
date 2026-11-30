@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { NearbyConnections, nearbyAvailable } from '@tarot/capacitor-nearby';
 import type { NearbyPlugin, RelaySocketFactory, SeatKind } from '@tarot/net';
 import type { Level } from '@tarot/bots';
 import { ScoreBreakdown } from './components/ScoreBreakdown.tsx';
 import { DEFAULT_LANG, DICTS, I18nContext, type Lang } from './i18n/index.ts';
-import { LobbyScreen } from './screens/LobbyScreen.tsx';
+import { LobbyScreen, codeFromLink } from './screens/LobbyScreen.tsx';
 import { RulesScreen } from './screens/RulesScreen.tsx';
+import { SettingsScreen } from './screens/SettingsScreen.tsx';
+import { BACK_LEVEL, useBackHandler } from './state/back.ts';
 import { SetupScreen } from './screens/SetupScreen.tsx';
 import { TablePlayScreen, type TableChoice } from './screens/TablePlayScreen.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
@@ -20,7 +22,17 @@ import {
   type GameConfig,
   type SavedGame,
 } from './state/storage.ts';
-import { TRICK_PAUSE_MS } from './state/timing.ts';
+import {
+  SettingsContext,
+  TimingContext,
+  loadSettings,
+  saveSettings,
+  timingFor,
+  useTiming,
+  type Settings,
+  type SettingsApi,
+  type Timing,
+} from './state/settings.ts';
 import { useSoloGame } from './state/useSoloGame.ts';
 import {
   hostOnlineTable,
@@ -31,7 +43,7 @@ import {
   type TableRole,
 } from './state/useTableGame.ts';
 
-type Screen = 'setup' | 'solo' | 'table-setup' | 'table' | 'table-resuming' | 'rules';
+type Screen = 'setup' | 'solo' | 'table-setup' | 'table' | 'table-resuming' | 'rules' | 'settings';
 
 type Live = Awaited<ReturnType<typeof hostTable>>;
 
@@ -82,8 +94,16 @@ export function App({
   // setup. Read even when this build has no relay: `online` and the resume
   // effect below both check `relay` again before acting on it.
   const [resumeTable] = useState(() => loadOnlineTable());
+  // Opened from an invite link: read the code once, then take it out of the
+  // address bar so a reload does not keep sending the player back to join.
+  const [inviteCode] = useState(() => {
+    const code = codeFromLink(globalThis.location?.search ?? '');
+    if (code) globalThis.history?.replaceState(null, '', globalThis.location.pathname);
+    return code;
+  });
   const [screen, setScreen] = useState<Screen>(() => {
     if (initialConfig) return 'solo';
+    if (inviteCode && relay) return 'table-setup';
     if (resumeTable && relay) return 'table-resuming';
     return 'setup';
   });
@@ -97,12 +117,42 @@ export function App({
   const [joinError, setJoinError] = useState<string | null>(null);
   const [yourName, setYourName] = useState('');
 
+  // During a game, back never closes it by accident: the table answers it by
+  // opening its menu, and every other in-game screen (the score, the lobby)
+  // simply ignores it.
+  useBackHandler(() => {}, BACK_LEVEL.game, screen === 'solo' || screen === 'table' || screen === 'table-resuming');
+
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
     saveLang(next);
   }, []);
 
   const i18n = useMemo(() => ({ lang, t: DICTS[lang], setLang }), [lang, setLang]);
+
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setSettings((current) => {
+      const next = { ...current, ...patch };
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+  const settingsApi = useMemo<SettingsApi>(
+    () => ({ settings, update: updateSettings }),
+    [settings, updateSettings],
+  );
+  // The two display switches act on the whole page, cards and layout alike.
+  useEffect(() => {
+    const root = document.documentElement.classList;
+    root.toggle('large-cards', settings.largeCards);
+    root.toggle('four-colour', settings.fourColour);
+  }, [settings.largeCards, settings.fourColour]);
+  // A solo game keeps the pace it was dealt with; a shared table always runs
+  // at the normal pace, so every device animates in step with the host.
+  const timing = useMemo<Timing>(
+    () => timingFor(screen === 'solo' && config?.pace ? config.pace : 'normal'),
+    [screen, config],
+  );
   const solo = useSoloGame(screen === 'solo' ? config : null, resume);
   const table = useTable(live, role);
 
@@ -252,6 +302,11 @@ export function App({
     setScreen('rules');
   }, [screen]);
 
+  const openSettings = useCallback(() => {
+    setReturnTo(screen);
+    setScreen('settings');
+  }, [screen]);
+
   const chooseTable = useCallback(
     (choice: TableChoice) => {
       const name = yourName || DICTS[lang].setup.defaultName;
@@ -314,30 +369,40 @@ export function App({
 
   if (screen === 'rules') {
     return (
-      <I18nContext.Provider value={i18n}>
+      <Providers i18n={i18n} settings={settingsApi} timing={timing}>
         <div className="app">
           <RulesScreen onBack={() => setScreen(returnTo)} />
         </div>
-      </I18nContext.Provider>
+      </Providers>
+    );
+  }
+
+  if (screen === 'settings') {
+    return (
+      <Providers i18n={i18n} settings={settingsApi} timing={timing}>
+        <div className="app">
+          <SettingsScreen onBack={() => setScreen(returnTo)} />
+        </div>
+      </Providers>
     );
   }
 
   if (screen === 'table-resuming') {
     return (
-      <I18nContext.Provider value={i18n}>
+      <Providers i18n={i18n} settings={settingsApi} timing={timing}>
         <div className="app">
           <div className="screen">
             <h2>{DICTS[lang].table_play.heading}</h2>
             <p className="muted">{DICTS[lang].table_play.resuming}</p>
           </div>
         </div>
-      </I18nContext.Provider>
+      </Providers>
     );
   }
 
   if (screen === 'table-setup') {
     return (
-      <I18nContext.Provider value={i18n}>
+      <Providers i18n={i18n} settings={settingsApi} timing={timing}>
         <div className="app">
           <TablePlayScreen
             plugin={plugin}
@@ -347,9 +412,10 @@ export function App({
             onBack={() => setScreen('setup')}
             joinError={joinError}
             onDismissJoinError={() => setJoinError(null)}
+            initialCode={inviteCode}
           />
         </div>
-      </I18nContext.Provider>
+      </Providers>
     );
   }
 
@@ -362,7 +428,7 @@ export function App({
   const handOver = playing && view !== null && (view.phase === 'done' || view.phase === 'passed');
 
   return (
-    <I18nContext.Provider value={i18n}>
+    <Providers i18n={i18n} settings={settingsApi} timing={timing}>
       <div className="app">
         {!playing && (
           <SetupScreen
@@ -374,6 +440,7 @@ export function App({
               setSaved(null);
             }}
             onRules={openRules}
+            onSettings={openSettings}
             onTablePlay={(name) => {
               setYourName(name);
               setScreen('table-setup');
@@ -409,6 +476,7 @@ export function App({
                 view={view}
                 session={session}
                 onRules={openRules}
+                onSettings={openSettings}
                 onQuit={screen === 'table' ? leaveTable : quit}
               />
             }
@@ -430,11 +498,12 @@ export function App({
             view={view}
             session={session}
             onRules={openRules}
+            onSettings={openSettings}
             onQuit={screen === 'table' ? leaveTable : quit}
           />
         )}
       </div>
-    </I18nContext.Provider>
+    </Providers>
   );
 }
 
@@ -453,10 +522,32 @@ function HandResult({
   result: JSX.Element;
 }): JSX.Element {
   const [shown, setShown] = useState(!hold);
+  const { pause } = useTiming();
   useEffect(() => {
     if (!hold) return;
-    const id = setTimeout(() => setShown(true), TRICK_PAUSE_MS + 150);
+    const id = setTimeout(() => setShown(true), pause + 150);
     return () => clearTimeout(id);
-  }, [hold]);
+  }, [hold, pause]);
   return shown ? result : table;
+}
+
+/** Every screen sees the same language, settings and table pace. */
+function Providers({
+  i18n,
+  settings,
+  timing,
+  children,
+}: {
+  i18n: { lang: Lang; t: (typeof DICTS)[Lang]; setLang(lang: Lang): void };
+  settings: SettingsApi;
+  timing: Timing;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <I18nContext.Provider value={i18n}>
+      <SettingsContext.Provider value={settings}>
+        <TimingContext.Provider value={timing}>{children}</TimingContext.Provider>
+      </SettingsContext.Provider>
+    </I18nContext.Provider>
+  );
 }
