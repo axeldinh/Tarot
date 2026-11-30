@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type JSX } from 'react';
 import type { Card, PlayerView } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
+import { cardLabel } from '../state/labels.ts';
 import { useTiming } from '../state/settings.ts';
 
 /**
@@ -95,7 +96,7 @@ export function TrickArea({
   if (view.chien && view.chien.length > 0) {
     return (
       <div className="trick">
-        <div className="chien" data-testid="chien">
+        <div className="chien" data-testid="chien" role="group" aria-label={t.chien.heading}>
           <div className="cards">
             {view.chien.map((card) => (
               <CardFace key={card} card={card} width={cardWidth * 0.8} />
@@ -144,6 +145,8 @@ export function TrickArea({
     <div
       className="trick"
       data-testid="trick"
+      role="group"
+      aria-label={t.a11y.trick}
       style={{ '--gather': `${timing.gather}ms` } as CSSProperties}
     >
       {plays.map((play) => {
@@ -159,7 +162,15 @@ export function TrickArea({
             className={`trick-card${gathering ? ' gathering' : ''}${away ? ' away' : ''}`}
             style={{ left: at.left, top: at.top }}
           >
-            <CardFace card={play.card as Card} width={cardWidth} />
+            <CardFace
+              card={play.card as Card}
+              width={cardWidth}
+              ariaLabel={
+                seatName
+                  ? t.a11y.cardBy(cardLabel(play.card as Card, t), seatName(play.player))
+                  : undefined
+              }
+            />
           </div>
         );
       })}

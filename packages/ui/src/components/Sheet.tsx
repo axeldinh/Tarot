@@ -21,12 +21,18 @@ export function Sheet({ title, onClose, children }: SheetProps): JSX.Element {
   useBackHandler(onClose, BACK_LEVEL.sheet);
 
   useEffect(() => {
+    // Put focus back where it was when the sheet goes, so a keyboard user is
+    // not dropped at the top of the page after closing the menu.
+    const opener = document.activeElement as HTMLElement | null;
     inner.current?.focus();
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') close.current();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
 
   return (

@@ -9,12 +9,12 @@ export function Scoreboard({ session }: { session: SessionSnapshot }): JSX.Eleme
   if (session.hands.length === 0) return <p className="muted">{t.scoreboard.none}</p>;
 
   return (
-    <table className="scores" data-testid="scoreboard">
+    <table className="scores" data-testid="scoreboard" aria-label={t.a11y.scores}>
       <thead>
         <tr>
-          <th>{t.scoreboard.hand}</th>
+          <th scope="col">{t.scoreboard.hand}</th>
           {session.seats.map((seat) => (
-            <th key={seat.seat}>{seat.name}</th>
+            <th key={seat.seat} scope="col">{seat.name}</th>
           ))}
         </tr>
       </thead>
@@ -36,7 +36,7 @@ export function Scoreboard({ session }: { session: SessionSnapshot }): JSX.Eleme
           </tr>
         ))}
         <tr className="total">
-          <th>{t.score.running}</th>
+          <th scope="row">{t.score.running}</th>
           {session.seats.map((seat) => (
             <th key={seat.seat}>{formatSigned(session.totals[seat.seat] ?? 0)}</th>
           ))}

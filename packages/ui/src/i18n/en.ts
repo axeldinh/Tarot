@@ -310,4 +310,24 @@ export const en: Dict = {
     yes: 'Yes',
     no: 'No',
   },
+  a11y: {
+    hand: 'Your hand',
+    trick: 'Current trick',
+    tally: 'Points so far this hand',
+    scores: 'Scoreboard',
+    previousTrick: 'Last trick: cards played',
+    cardBy: (card: string, who: string) => `${card}, ${who}`,
+    played: (who: string, card: string) => `${who} plays ${card}`,
+    youPlayed: (card: string) => `You play ${card}`,
+    turnOf: (who: string) => `${who} to play`,
+    yourTurnBid: 'Your turn to bid',
+    card: {
+      excuse: 'The Excuse',
+      trump: (n: number) => `Trump ${n}`,
+      rank: (n: number) =>
+        ({ 1: 'Ace', 11: 'Jack', 12: 'Knight', 13: 'Queen', 14: 'King' })[n] ?? String(n),
+      suit: { spades: 'spades', hearts: 'hearts', diamonds: 'diamonds', clubs: 'clubs' },
+      of: (rank: string, suit: string) => `${rank} of ${suit}`,
+    },
+  },
 };
