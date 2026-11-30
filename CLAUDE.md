@@ -58,16 +58,16 @@ These come from the project's original specification and are load-bearing:
 pnpm typecheck && pnpm test          # every package that has tests
 pnpm test:coverage                   # engine is held above 90%
 pnpm --filter @tarot/ui build
-CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1194/chrome-linux/chrome \
-  pnpm --filter @tarot/ui check:pwa  # serves dist, cuts the network, plays a whole hand
+pnpm --filter @tarot/ui check:pwa    # serves dist, cuts the network, plays a whole hand (~2 min)
 pnpm --filter @tarot/ui check:android
 pnpm --filter @tarot/engine exec node --experimental-strip-types scripts/simulate.ts --hands 2000 --players 4
 pnpm --filter @tarot/bots  exec node --experimental-strip-types scripts/simulate.ts --hands 2000 --players 4
 ```
 
 **Drive the actual app in a browser for any UI change.** Tests here have repeatedly passed
-while the real app was broken. `pnpm --filter @tarot/ui dev`, then Playwright with
-`executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'`.
+while the real app was broken. `pnpm --filter @tarot/ui dev`, then Playwright
+(`require('playwright')` finds the pre-installed Chromium by itself; the version directory under
+`/opt/pw-browsers` changes between environments, so do not hard-code it).
 
 After pushing, check CI rather than assuming green — the `android` job was silently red for
 several commits before anyone looked at its conclusion.
