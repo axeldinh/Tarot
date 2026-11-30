@@ -12,17 +12,12 @@ import {
   type Card,
   type PlayerView,
   type PoigneeKind,
-  rankOf,
-  suitOf,
-  type Suit,
 } from '@tarot/engine';
 import { CONFIG, chooseEcart } from '@tarot/bots';
 import type { SessionSnapshot } from '@tarot/net';
 import { ActionBar } from '../components/ActionBar.tsx';
 import { CardFace } from '../cards/CardFace.tsx';
-import { Pip, SUIT_COLOUR } from '../cards/pips.tsx';
-
-const COURT_LETTER: Record<number, string> = { 11: 'V', 12: 'C', 13: 'D', 14: 'R' };
+import { CalledKing } from '../components/CalledKing.tsx';
 import { Hand } from '../components/Hand.tsx';
 import { TrickHistory } from '../components/LastTrick.tsx';
 import { PlayerBadge } from '../components/PlayerBadge.tsx';
@@ -32,7 +27,7 @@ import { Sheet } from '../components/Sheet.tsx';
 import { Toast } from '../components/Toast.tsx';
 import { TrickArea, seatAnchor } from '../components/TrickArea.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { bidLabel, cardLabel, illegalLabel, poigneeLabel } from '../state/labels.ts';
+import { bidLabel, illegalLabel, poigneeLabel } from '../state/labels.ts';
 import { affordances, ecartState, reasonFor } from '../state/moves.ts';
 import type { GameApi } from '../state/gameApi.ts';
 
@@ -205,24 +200,6 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
     <>
       <div className="topbar">
         <span className="contract-chip">{contractChip}</span>
-        {view.calledCard !== null && (
-          // Read across the table at a glance: the rank and a large suit, not a
-          // miniature card whose suit is a few pixels wide.
-          <span
-            className="called-king-chip"
-            title={t.table.calledKing}
-            role="img"
-            aria-label={`${t.table.calledKing} : ${cardLabel(view.calledCard, t)}`}
-          >
-            <span className="called-label">{t.table.calledKing}</span>
-            <span className="called-rank" style={{ color: SUIT_COLOUR[suitOf(view.calledCard) as Suit] }}>
-              {COURT_LETTER[rankOf(view.calledCard)] ?? rankOf(view.calledCard)}
-            </span>
-            <svg className="called-suit" viewBox="0 0 20 20" aria-hidden="true">
-              <Pip suit={suitOf(view.calledCard) as Suit} x={10} y={10} size={19} />
-            </svg>
-          </span>
-        )}
         <span className="spacer" />
         {session.undoAvailable && game.undo && (
           <button type="button" className="small ghost" onClick={game.undo}>
@@ -344,6 +321,7 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
       <div className="self-strip">
         <span className="name">{seatName(view.self)}</span>
         {selfRole && <span className="role">{selfRole}</span>}
+        {view.taker === view.self && view.calledCard !== null && <CalledKing card={view.calledCard} />}
         {view.tricks.length > 0 && <span>{t.table.tricks(tricksBy[view.self] as number)}</span>}
         {view.dealer === view.self && <span>{t.table.dealer}</span>}
       </div>

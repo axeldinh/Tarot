@@ -3,6 +3,7 @@ import type { PlayerView } from '@tarot/engine';
 import type { SeatInfo } from '@tarot/net';
 import { useI18n } from '../i18n/index.ts';
 import { bidLabel } from '../state/labels.ts';
+import { CalledKing } from './CalledKing.tsx';
 
 export interface PlayerBadgeProps {
   seat: SeatInfo;
@@ -43,7 +44,11 @@ export function PlayerBadge({ seat, view, tricks }: PlayerBadgeProps): JSX.Eleme
         {view.tricks.length > 0 ? ` · ${t.table.tricks(tricks)}` : ''}
       </span>
       {(isTaker || isPartner) && (
-        <span className="role">{isTaker ? t.table.taker : t.table.partner}</span>
+        <span className="role">
+          {isTaker ? t.table.taker : t.table.partner}
+          {/* The call belongs with whoever made it. */}
+          {isTaker && view.calledCard !== null && <CalledKing card={view.calledCard} />}
+        </span>
       )}
       {away && (
         <span className="away-note">

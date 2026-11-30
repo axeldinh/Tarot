@@ -150,6 +150,26 @@ html.four-colour {
 .called-rank {
   font: 700 20px/1 var(--serif);
 }
+/* On a name tag, beside the taker's role: small enough to sit in the line,
+   large enough to read the suit from across the table. */
+.badge .called-king-chip,
+.self-strip .called-king-chip {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-width: 1px;
+}
+.badge .called-rank,
+.self-strip .called-rank {
+  font-size: 15px;
+}
+.badge .called-suit,
+.self-strip .called-suit {
+  width: 16px;
+  height: 16px;
+}
 .called-suit {
   width: 22px;
   height: 22px;
