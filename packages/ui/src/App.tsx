@@ -7,6 +7,7 @@ import { DEFAULT_LANG, DICTS, I18nContext, type Lang } from './i18n/index.ts';
 import { LobbyScreen, codeFromLink } from './screens/LobbyScreen.tsx';
 import { RulesScreen } from './screens/RulesScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
+import { StatsScreen } from './screens/StatsScreen.tsx';
 import { BACK_LEVEL, useBackHandler } from './state/back.ts';
 import { SetupScreen } from './screens/SetupScreen.tsx';
 import { TablePlayScreen, type TableChoice } from './screens/TablePlayScreen.tsx';
@@ -43,7 +44,7 @@ import {
   type TableRole,
 } from './state/useTableGame.ts';
 
-type Screen = 'setup' | 'solo' | 'table-setup' | 'table' | 'table-resuming' | 'rules' | 'settings';
+type Screen = 'setup' | 'solo' | 'table-setup' | 'table' | 'table-resuming' | 'rules' | 'settings' | 'stats';
 
 type Live = Awaited<ReturnType<typeof hostTable>>;
 
@@ -307,6 +308,11 @@ export function App({
     setScreen('settings');
   }, [screen]);
 
+  const openStats = useCallback(() => {
+    setReturnTo(screen);
+    setScreen('stats');
+  }, [screen]);
+
   const chooseTable = useCallback(
     (choice: TableChoice) => {
       const name = yourName || DICTS[lang].setup.defaultName;
@@ -387,6 +393,16 @@ export function App({
     );
   }
 
+  if (screen === 'stats') {
+    return (
+      <Providers i18n={i18n} settings={settingsApi} timing={timing}>
+        <div className="app">
+          <StatsScreen onBack={() => setScreen(returnTo)} />
+        </div>
+      </Providers>
+    );
+  }
+
   if (screen === 'table-resuming') {
     return (
       <Providers i18n={i18n} settings={settingsApi} timing={timing}>
@@ -441,6 +457,7 @@ export function App({
             }}
             onRules={openRules}
             onSettings={openSettings}
+            onStats={openStats}
             onTablePlay={(name) => {
               setYourName(name);
               setScreen('table-setup');
