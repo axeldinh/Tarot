@@ -121,3 +121,28 @@ describe('the setup preferences', () => {
     expect(loadPrefs()).toEqual({});
   });
 });
+
+describe('the called-king lead rule, as the seat sees it', () => {
+  it('dims the called suit on the first lead, says why, and lifts it after the first trick', async () => {
+    const { affordances, reasonFor } = await import('../src/state/moves.ts');
+    const { illegalLabel } = await import('../src/state/labels.ts');
+    const { fr } = await import('../src/i18n/index.ts');
+    const hand = parseHand('H2 HR S4 T5');
+    const view: PlayerView = {
+      ...base,
+      playerCount: 5,
+      phase: 'playing',
+      hand,
+      calledCard: parseCard('HR'),
+      currentPlayer: 0,
+      currentTrick: { leader: 0, plays: [] },
+      cardsLeft: [4, 4, 4, 4, 4],
+    };
+    expect(affordances(view).legal).toEqual(parseHand('HR S4 T5'));
+    const reason = reasonFor(view, parseCard('H2'));
+    expect(reason).toBe('called-suit-first-lead');
+    expect(illegalLabel(reason as NonNullable<typeof reason>, fr)).toMatch(/roi appelé/);
+    const later = { ...view, tricks: [trick(0, 0, 'S2 S3 S5 S6 S7')] };
+    expect(affordances(later).legal).toContain(parseCard('H2'));
+  });
+});

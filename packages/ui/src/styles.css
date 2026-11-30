@@ -6,7 +6,9 @@
    two typefaces (Bodoni Moda for titles, indices and numbers; Geist for the
    rest) are bundled with the app, so nothing is fetched at runtime. */
 :root {
-  --card-w: 58px;
+  --card-base: 58px;
+  --card-scale: 1;
+  --card-w: calc(var(--card-base) * var(--card-scale));
   --gutter: 10px;
   --app-max: 640px;
   --seat-min-right: 92px;
@@ -33,6 +35,10 @@
   --card-edge: #b9ab8f;
   --suit-black: #1c1a17;
   --suit-red: #c2381f;
+  --suit-spades: var(--suit-black);
+  --suit-hearts: var(--suit-red);
+  --suit-diamonds: var(--suit-red);
+  --suit-clubs: var(--suit-black);
   --trump-bg: #fbf7ec;
   --trump-ink: #27408b;
   --excuse-bg: #fbf7ec;
@@ -84,6 +90,15 @@ body {
   font-family: var(--serif);
 }
 
+/* --- player settings that act on the whole page -------------------------- */
+html.large-cards {
+  --card-scale: 1.14;
+}
+html.four-colour {
+  --suit-clubs: #2f6b55;
+  --suit-diamonds: #c96a12;
+}
+
 /* --- card faces --------------------------------------------------------- */
 .card-index {
   font: 700 13px/1 var(--serif);
@@ -124,20 +139,28 @@ body {
 .called-king-chip {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-size: 12px;
-  padding: 3px 8px 3px 4px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--paper-light);
-  border: 1px solid var(--rule);
+  border: 1.5px solid var(--gold);
   white-space: nowrap;
+}
+.called-rank {
+  font: 700 20px/1 var(--serif);
+}
+.called-suit {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
 /* The card itself says which king was called; the words are the first thing to
    go when the top bar runs out of room. */
 @media (max-width: 430px) and (orientation: portrait) {
   .called-label { display: none; }
-  .called-king-chip { padding: 3px 4px; }
+  .called-king-chip { padding: 3px 8px; }
   .contract-chip { font-size: 16px; }
 }
 
@@ -565,6 +588,30 @@ button:focus-visible {
   grid-column: 1 / -1;
 }
 
+/* --- calling a king (five players) ---------------------------------------- */
+.king-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.king-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  min-width: 0;
+}
+.king-choice:hover {
+  border-color: var(--accent);
+}
+.king-suit {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
 /* --- your own place at the table ----------------------------------------- */
 .self-strip {
   display: flex;
@@ -879,9 +926,126 @@ input[type='text'] {
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
 }
-.home-top {
+.home-top,
+.screen-head {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.table-code {
+  display: block;
+  font: 600 34px/1.1 var(--serif);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.row-buttons {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.row-buttons button {
+  flex: 1;
+}
+.contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.contents a {
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--paper-light);
+  border: 1px solid var(--rule);
+}
+.rules section {
+  scroll-margin-top: 12px;
+}
+
+/* --- settings ------------------------------------------------------------- */
+.settings .group {
+  background: var(--paper-light);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+.setting + .setting,
+.settings-preview + .setting {
+  border-top: 1px solid var(--rule);
+}
+.setting.static {
+  cursor: default;
+}
+.setting .text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.setting .text b {
+  font-weight: 600;
+}
+.setting .text span {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.setting .choices {
+  flex: none;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--rule);
+  transition: background 150ms ease;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper-light);
+  box-shadow: 0 1px 3px rgba(28, 26, 23, 0.3);
+  transition: left 150ms ease;
+}
+.setting[aria-checked='true'] .switch {
+  background: var(--accent);
+}
+.setting[aria-checked='true'] .switch::after {
+  left: 23px;
+}
+.settings-preview {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 10px 10px;
+}
+.settings-preview svg {
+  width: calc(46px * var(--card-scale));
+  height: auto;
 }
 .panel {
   background: var(--paper-light);
@@ -1092,14 +1256,14 @@ table.scores tr.total th {
 /* Small phones: smaller cards, so the fan still fits between the edges. */
 @media (max-width: 380px) {
   :root {
-    --card-w: 50px;
+    --card-base: 50px;
     --gutter: 8px;
   }
 }
 
 @media (min-width: 420px) {
   :root {
-    --card-w: 62px;
+    --card-base: 62px;
   }
 }
 
@@ -1108,7 +1272,7 @@ table.scores tr.total th {
    in the middle of a large screen. */
 @media (min-width: 700px) {
   :root {
-    --card-w: 76px;
+    --card-base: 76px;
     --gutter: 16px;
     --app-max: 860px;
   }
@@ -1183,7 +1347,7 @@ table.scores tr.total th {
 @media (orientation: landscape) and (max-height: 560px) {
   :root {
     --app-max: 100vw;
-    --card-w: 50px;
+    --card-base: 50px;
     --gutter: 12px;
   }
   .topbar { padding: 4px var(--gutter); }

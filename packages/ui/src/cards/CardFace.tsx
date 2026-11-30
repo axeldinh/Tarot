@@ -88,7 +88,7 @@ function Corners({ index, colour, suit }: { index: string | null; colour: string
       ) : (
         <Star cx={8.5} cy={10.5} r={4.6} fill={colour} />
       )}
-      {suit !== undefined && <Pip suit={suit} x={8.5} y={21.5} size={7} />}
+      {suit !== undefined && <Pip suit={suit} x={8.5} y={23} size={10} />}
     </>
   );
   return (

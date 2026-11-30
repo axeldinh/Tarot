@@ -15,11 +15,12 @@ const PATHS: Record<Suit, string> = {
     'M50 6 a17 17 0 0 1 13 28 a17 17 0 1 1 -7 27 C57 74 61 86 68 94 H32 c7-8 11-20 12-33 a17 17 0 1 1 -7-27 A17 17 0 0 1 50 6 Z',
 };
 
+/** One variable per suit, so the four-colour deck is a stylesheet switch. */
 export const SUIT_COLOUR: Record<Suit, string> = {
-  [SPADES]: 'var(--suit-black)',
-  [HEARTS]: 'var(--suit-red)',
-  [DIAMONDS]: 'var(--suit-red)',
-  [CLUBS]: 'var(--suit-black)',
+  [SPADES]: 'var(--suit-spades)',
+  [HEARTS]: 'var(--suit-hearts)',
+  [DIAMONDS]: 'var(--suit-diamonds)',
+  [CLUBS]: 'var(--suit-clubs)',
 };
 
 export const SUIT_SYMBOL: Record<Suit, string> = {

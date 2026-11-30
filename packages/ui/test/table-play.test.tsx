@@ -95,6 +95,8 @@ describe('the lobby', () => {
       ),
     );
     expect(screen.getByText(/En attente des joueurs/)).toBeTruthy();
+    // No code (a Nearby table): nothing to copy.
+    expect(screen.queryByRole('button', { name: 'Copier le code' })).toBeNull();
     const deal = screen.getByRole('button', { name: 'Distribuer' });
     expect(deal.hasAttribute('disabled')).toBe(true);
 
@@ -573,5 +575,30 @@ describe('reconnecting to a table over the relay', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Quitter la tablée' }));
     });
     expect(store.getItem('tarot.table.v1')).toBeNull();
+  });
+});
+
+describe('the online lobby', () => {
+  it('copies an invite link that carries the table code', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const seats = [seat({ seat: 0, connected: true }), seat({ seat: 1 }), seat({ seat: 2 })];
+    render(
+      withFrench(
+        <LobbyScreen
+          session={{ ...newSession({ id: 't', playerCount: 3, seats, dealer: 0 }), seats }}
+          self={0}
+          isOwner
+          onSetSeat={() => {}}
+          onStart={() => {}}
+          onLeave={() => {}}
+          rejection={null}
+          code="ab12cd"
+        />,
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Copier le code' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\?table=ab12cd$/));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Code copié' })).toBeTruthy());
   });
 });

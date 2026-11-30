@@ -7,6 +7,7 @@ import {
   illegalReason,
   isTrump,
   legalCalls,
+  firstLeadCalled,
   legalCards,
   validateEcart,
   type Card,
@@ -62,7 +63,10 @@ export function affordances(view: PlayerView): Affordances {
 
   return {
     myTurn,
-    legal: view.phase === 'playing' && myTurn ? legalCards(view.hand, plays) : [],
+    legal:
+      view.phase === 'playing' && myTurn
+        ? legalCards(view.hand, plays, firstLeadCalled(view.calledCard, view.tricks.length))
+        : [],
     bids,
     calls: view.phase === 'calling' && myTurn ? legalCalls(view.hand) : [],
     ecartSize: LAYOUT[view.playerCount].chienSize,
@@ -73,7 +77,12 @@ export function affordances(view: PlayerView): Affordances {
 
 /** Why this card cannot be played, for the one-line reason on tap. */
 export function reasonFor(view: PlayerView, card: Card): IllegalReason | null {
-  return illegalReason(view.hand, view.currentTrick?.plays ?? [], card);
+  return illegalReason(
+    view.hand,
+    view.currentTrick?.plays ?? [],
+    card,
+    firstLeadCalled(view.calledCard, view.tricks.length),
+  );
 }
 
 export interface EcartState {

@@ -16,6 +16,8 @@ import { I18nContext, fr } from '../src/i18n/index.ts';
 import { TableScreen } from '../src/screens/TableScreen.tsx';
 import { formatPoints } from '../src/state/labels.ts';
 import type { SoloGameApi } from '../src/state/useSoloGame.ts';
+import { DEFAULT_SETTINGS, SettingsContext } from '../src/state/settings.ts';
+import { resetBackStack } from '../src/state/back.ts';
 
 afterEach(cleanup);
 
@@ -129,6 +131,58 @@ describe('the table', () => {
     const { container } = show(api);
     fireEvent.click(container.querySelector('.hand-card.playable') as HTMLElement);
     expect(seatView(host, 0).hand.length).toBeLessThan(before);
+  });
+
+  it('with confirm-before-play on, lifts the card first and plays it on the second tap', () => {
+    const { host, api } = table();
+    reachAFollowSuitDecision(host);
+    const before = seatView(host, 0).hand.length;
+    const game = api();
+    const { container } = render(
+      <I18nContext.Provider value={{ lang: 'fr', t: fr, setLang: () => {} }}>
+        <SettingsContext.Provider value={{ settings: { ...DEFAULT_SETTINGS, confirmPlay: true }, update: () => {} }}>
+          <TableScreen
+            game={game}
+            view={game.view as NonNullable<SoloGameApi['view']>}
+            session={game.session as NonNullable<SoloGameApi['session']>}
+            onRules={() => {}}
+            onQuit={() => {}}
+          />
+        </SettingsContext.Provider>
+      </I18nContext.Provider>,
+    );
+    const card = container.querySelector('.hand-card.playable') as HTMLElement;
+    fireEvent.click(card);
+    expect(seatView(host, 0).hand.length).toBe(before);
+    expect(card.className).toContain('chosen');
+    expect(screen.getByText('Touchez-la encore pour la jouer')).toBeTruthy();
+    // Cancel puts it back; the button plays it.
+    fireEvent.click(screen.getByRole('button', { name: 'Changer de carte' }));
+    expect(card.className).not.toContain('chosen');
+    fireEvent.click(card);
+    fireEvent.click(screen.getByRole('button', { name: /^Jouer / }));
+    expect(seatView(host, 0).hand.length).toBeLessThan(before);
+  });
+
+  it('says so when another player shows a poignée, and opens the menu on back', () => {
+    const { host, api } = table();
+    reachAFollowSuitDecision(host);
+    const game = api();
+    const view = game.view as NonNullable<SoloGameApi['view']>;
+    const session = game.session as NonNullable<SoloGameApi['session']>;
+    const screenFor = (v: typeof view) => (
+      <I18nContext.Provider value={{ lang: 'fr', t: fr, setLang: () => {} }}>
+        <TableScreen game={game} view={v} session={session} onRules={() => {}} onQuit={() => {}} />
+      </I18nContext.Provider>
+    );
+    resetBackStack();
+    const { rerender } = render(screenFor(view));
+    expect(screen.queryByRole('status')).toBeNull();
+    rerender(screenFor({ ...view, poignees: [{ player: 1, kind: 'simple', cards: [] }] }));
+    expect(screen.getByRole('status').textContent).toBe('B1 montre une poignée simple');
+
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeTruthy();
   });
 
   it('lets a solo player take the last card back, and never at a real table', () => {

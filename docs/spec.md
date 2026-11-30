@@ -127,6 +127,13 @@ public only when that card is played. The taker may call a king he holds himself
 in which case he plays alone. If he holds all four kings, he calls a Dame (and so
 on down).
 
+On the **first trick**, nobody may lead the called king's suit, except with the
+called king itself: the partner cannot be flushed out by the opening lead. A
+hand that holds nothing but that suit leads what it has. Following that suit
+when someone else has led it is unaffected. (`firstLeadCalled` and the third
+argument of `legalCards`; enforced by the reducer, and so for bots and players
+alike.)
+
 At 3 and 4 players, the taker always plays alone.
 
 ### 3.6 The chien

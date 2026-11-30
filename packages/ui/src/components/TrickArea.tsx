@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type JSX } from 'react';
 import type { Card, PlayerView } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { TRICK_GATHER_MS, TRICK_HOLD_MS } from '../state/timing.ts';
+import { useTiming } from '../state/settings.ts';
 
 /**
  * Where a seat sits around the table. The human is always at the bottom and the
@@ -69,6 +69,7 @@ export function TrickArea({
   seatName,
 }: TrickAreaProps): JSX.Element {
   const { t } = useI18n();
+  const timing = useTiming();
   // `null` while no trick is being gathered; 'held' for the pause that lets the
   // trick be read, then 'away' for the slide to the winner.
   const [gather, setGather] = useState<'held' | 'away' | null>(null);
@@ -80,13 +81,13 @@ export function TrickArea({
       return;
     }
     setGather('held');
-    const slide = setTimeout(() => setGather('away'), TRICK_HOLD_MS);
-    const done = setTimeout(() => setGather(null), TRICK_HOLD_MS + TRICK_GATHER_MS);
+    const slide = setTimeout(() => setGather('away'), timing.hold);
+    const done = setTimeout(() => setGather(null), timing.hold + timing.gather);
     return () => {
       clearTimeout(slide);
       clearTimeout(done);
     };
-  }, [trickCount]);
+  }, [trickCount, timing]);
 
   // On a Petite or a Garde the chien is turned face up for everyone to see
   // before the taker buries anything, so that is what the middle of the table
@@ -143,7 +144,7 @@ export function TrickArea({
     <div
       className="trick"
       data-testid="trick"
-      style={{ '--gather': `${TRICK_GATHER_MS}ms` } as CSSProperties}
+      style={{ '--gather': `${timing.gather}ms` } as CSSProperties}
     >
       {plays.map((play) => {
         const relative = (play.player - view.self + view.playerCount) % view.playerCount;

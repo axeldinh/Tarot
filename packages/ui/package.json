@@ -19,6 +19,7 @@
     "build:native": "tsc -p tsconfig.json --noEmit && vite build --mode capacitor"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.5.2",
     "@fontsource/bodoni-moda": "^5.3.0",
     "@fontsource/geist": "^5.3.0",

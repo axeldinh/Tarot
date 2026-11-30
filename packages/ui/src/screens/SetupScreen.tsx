@@ -5,6 +5,7 @@ import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { formatSigned, levelLabel } from '../state/labels.ts';
 import { loadPrefs, savePrefs, type GameConfig, type SavedGame } from '../state/storage.ts';
+import { useSettings } from '../state/settings.ts';
 
 export interface SetupScreenProps {
   saved: SavedGame | null;
@@ -12,6 +13,7 @@ export interface SetupScreenProps {
   onResume(saved: SavedGame): void;
   onDiscardSaved(): void;
   onRules(): void;
+  onSettings(): void;
   onTablePlay(name: string): void;
 }
 
@@ -28,9 +30,11 @@ export function SetupScreen({
   onResume,
   onDiscardSaved,
   onRules,
+  onSettings,
   onTablePlay,
 }: SetupScreenProps): JSX.Element {
   const { t, lang, setLang } = useI18n();
+  const { settings } = useSettings();
   const [prefs] = useState(loadPrefs);
   const [playerCount, setPlayerCount] = useState<PlayerCount>(prefs.playerCount ?? 4);
   const [level, setLevel] = useState<Level>(prefs.level ?? 'normal');
@@ -40,6 +44,9 @@ export function SetupScreen({
   return (
     <div className="screen">
       <div className="home-top">
+        <button type="button" className="small ghost" onClick={onSettings}>
+          {t.settings.open}
+        </button>
         <button
           type="button"
           className="small ghost"
@@ -141,6 +148,7 @@ export function SetupScreen({
               playerCount,
               level,
               name: chosenName(),
+              pace: settings.pace,
               seed: (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0,
             });
           }}

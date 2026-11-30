@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { installNativeBack } from './state/back.ts';
 // The deck's two typefaces, bundled so the app never fetches a font: Bodoni
 // Moda for titles, card indices and scores, Geist for everything else. Latin
 // only (French accents included), and only the weights actually used.
@@ -15,6 +16,8 @@ import './styles.css';
 const root = document.getElementById('root');
 /* c8 ignore next */
 if (!root) throw new Error('#root is missing from index.html');
+
+installNativeBack();
 
 createRoot(root).render(
   <StrictMode>

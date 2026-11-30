@@ -6,6 +6,7 @@ import {
   isBout,
   isExcuse,
   isTrump,
+  firstLeadCalled,
   legalCards,
   points2,
   rankOf,
@@ -139,8 +140,9 @@ export function greedyCard(
   playerCount: number,
   sideOf: (p: number) => SideIndex,
   lastTrick: boolean,
+  called: Card | null = null,
 ): Card {
-  const legal = legalCards(hand, plays);
+  const legal = legalCards(hand, plays, called);
   const pick = (cards: readonly Card[], cost: (c: Card) => number): Card => {
     let best = cards[0] as Card;
     let bestCost = cost(best);
@@ -240,8 +242,9 @@ export function informedCard(
   playerCount: number,
   sideOf: (p: number) => SideIndex,
   lastTrick: boolean,
+  called: Card | null = null,
 ): Card {
-  const legal = legalCards(hands[me] as Card[], plays);
+  const legal = legalCards(hands[me] as Card[], plays, called);
   if (legal.length === 1) return legal[0] as Card;
 
   // Whoever has not played yet in this trick, in the order they will.
@@ -369,12 +372,13 @@ export function rollout(
   while (done < totalTricks) {
     const lastTrick = done + 1 === totalTricks;
     const hand = hands[turn] as Card[];
+    const called = firstLeadCalled(view.calledCard, done);
     const card =
       next >= 0
         ? next
         : policy === 'informed'
-          ? informedCard(hands, plays, turn, playerCount, sideOf, lastTrick)
-          : greedyCard(hand, plays, turn, playerCount, sideOf, lastTrick);
+          ? informedCard(hands, plays, turn, playerCount, sideOf, lastTrick, called)
+          : greedyCard(hand, plays, turn, playerCount, sideOf, lastTrick, called);
     next = -1;
     hand.splice(hand.indexOf(card), 1);
     plays.push({ player: turn, card });

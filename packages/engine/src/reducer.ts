@@ -16,7 +16,7 @@ import { misereKinds } from './misere.ts';
 import { canAnnouncePoignee, poigneeCards } from './poignee.ts';
 import { makeRng } from './rng.ts';
 import { scoreState, sideOf } from './scoring.ts';
-import { legalCards, trickFollowSuit, trickWinner } from './trick.ts';
+import { firstLeadCalled, legalCards, trickFollowSuit, trickWinner } from './trick.ts';
 import {
   Bid,
   DEFAULT_RULES,
@@ -322,7 +322,7 @@ function applyPlayCard(s: GameState, player: number, card: Card): void {
   }
   const hand = s.hands[player] as Card[];
   const trick = s.currentTrick as { leader: number; plays: TrickPlay[] };
-  if (!legalCards(hand, trick.plays).includes(card)) {
+  if (!legalCards(hand, trick.plays, firstLeadCalled(s.calledCard, s.tricks.length)).includes(card)) {
     throw new EngineError('illegal-card', 'That card cannot be played');
   }
 
@@ -461,7 +461,8 @@ export function legalActions(state: GameState): Action[] {
     case 'playing': {
       const hand = state.hands[player] as Card[];
       const plays = (state.currentTrick as { plays: TrickPlay[] }).plays;
-      const actions: Action[] = legalCards(hand, plays).map((card) => ({
+      const called = firstLeadCalled(state.calledCard, state.tricks.length);
+      const actions: Action[] = legalCards(hand, plays, called).map((card) => ({
         type: 'PlayCard',
         player,
         card,

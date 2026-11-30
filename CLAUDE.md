@@ -113,6 +113,13 @@ several commits before anyone looked at its conclusion.
 - **The two typefaces are bundled**, via `@fontsource/bodoni-moda` and `@fontsource/geist`,
   latin subset and only the weights in use (imported in `main.tsx`). Never load a font from
   Google Fonts or any CDN: that would break the offline invariant.
+- **Pace is fixed per game.** `state/settings.ts` derives both the host's between-trick pause
+  and the gather animation from one `Timing`; a solo game keeps the pace it was dealt with, and a
+  shared table always runs at normal pace. Never let the two come from different places.
+- **Back goes through `state/back.ts`**, a stack of handlers over the page history, levelled
+  (game < screen < sheet) because React runs child effects first. Android's hardware key
+  reaches it through `@capacitor/app`; with no handler (the home screen) the app is left to close.
+  Don't use in-page `#anchor` navigation: it adds history entries the back stack would consume.
 - The live tally and the bouts tracker (`state/insight.ts`) are worked out from tricks played
   face up and the player's own hand only — what anyone at a real table could count. Keep it
   that way; it must never need anything a `PlayerView` does not carry.

@@ -2,6 +2,7 @@ import { isSessionSnapshot, type SessionSnapshot } from '@tarot/net';
 import type { Level } from '@tarot/bots';
 import type { PlayerCount } from '@tarot/engine';
 import type { Lang } from '../i18n/index.ts';
+import type { Pace } from './settings.ts';
 
 const KEY = 'tarot.session.v1';
 const LANG_KEY = 'tarot.lang.v1';
@@ -13,6 +14,8 @@ export interface GameConfig {
   level: Level;
   name: string;
   seed: number;
+  /** The table's pace, fixed for the game when it is dealt. Older saves have none: normal. */
+  pace?: Pace;
 }
 
 export interface SavedGame {

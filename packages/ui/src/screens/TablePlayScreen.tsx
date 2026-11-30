@@ -4,6 +4,7 @@ import type { Level } from '@tarot/bots';
 import { CODE_LENGTH, type DiscoveredTable, type NearbyPlugin } from '@tarot/net';
 import { useI18n } from '../i18n/index.ts';
 import { useNearbyTables } from '../state/useTableGame.ts';
+import { BACK_LEVEL, useBackHandler } from '../state/back.ts';
 
 export type TableChoice =
   | { kind: 'host'; playerCount: PlayerCount; tableName: string; level: Level }
@@ -22,6 +23,8 @@ export interface TablePlayScreenProps {
   /** Set after a join-online attempt that never found a table. */
   joinError: string | null;
   onDismissJoinError(): void;
+  /** Opened from an invite link: go straight to joining, with this code. */
+  initialCode?: string | null;
 }
 
 const COUNTS: PlayerCount[] = [3, 4, 5];
@@ -43,15 +46,19 @@ export function TablePlayScreen({
   onBack,
   joinError,
   onDismissJoinError,
+  initialCode = null,
 }: TablePlayScreenProps): JSX.Element {
   const { t } = useI18n();
   const online = !plugin && relayUrl !== null;
   const [granted, setGranted] = useState<boolean | null>(null);
-  const [mode, setMode] = useState<'choose' | 'host' | 'join'>('choose');
+  const [mode, setMode] = useState<'choose' | 'host' | 'join'>(
+    initialCode && !plugin && relayUrl !== null ? 'join' : 'choose',
+  );
   const [playerCount, setPlayerCount] = useState<PlayerCount>(4);
   const [tableName, setTableName] = useState(`${t.app.title} — ${yourName}`);
-  const [codeInput, setCodeInput] = useState('');
+  const [codeInput, setCodeInput] = useState(initialCode ?? '');
   const tables = useNearbyTables(plugin, mode === 'join' && granted === true);
+  useBackHandler(() => (mode === 'choose' ? onBack() : chooseMode('choose')), BACK_LEVEL.screen);
 
   useEffect(() => {
     if (!plugin) return;
