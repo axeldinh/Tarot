@@ -2,6 +2,7 @@ export * from './types.ts';
 export * from './config.ts';
 export * from './evaluate.ts';
 export * from './bidding.ts';
+export * from './advice.ts';
 export * from './ecart.ts';
 export * from './ecartSearch.ts';
 export * from './announce.ts';

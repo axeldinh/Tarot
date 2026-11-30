@@ -3,6 +3,7 @@ import { NearbyConnections, nearbyAvailable } from '@tarot/capacitor-nearby';
 import type { NearbyPlugin, RelaySocketFactory, SeatKind } from '@tarot/net';
 import type { Level } from '@tarot/bots';
 import { ScoreBreakdown } from './components/ScoreBreakdown.tsx';
+import { ScoringCoach } from './components/GuideCoach.tsx';
 import { DEFAULT_LANG, DICTS, I18nContext, type Lang } from './i18n/index.ts';
 import { LobbyScreen, codeFromLink } from './screens/LobbyScreen.tsx';
 import { RulesScreen } from './screens/RulesScreen.tsx';
@@ -489,6 +490,7 @@ export function App({
             hold={view.phase === 'done' && view.tricks.length > 0}
             table={
               <TableScreen
+                solo={screen === 'solo'}
                 game={game}
                 view={view}
                 session={session}
@@ -498,19 +500,23 @@ export function App({
               />
             }
             result={
-              <ScoreBreakdown
-                result={view.result ?? null}
-                session={session}
-                onNext={() => game.nextHand()}
-                self={game.seat}
-                chien={view.revealedChien}
-              />
+              <>
+                {screen === 'solo' && view.phase === 'done' && <ScoringCoach solo />}
+                <ScoreBreakdown
+                  result={view.result ?? null}
+                  session={session}
+                  onNext={() => game.nextHand()}
+                  self={game.seat}
+                  chien={view.revealedChien}
+                />
+              </>
             }
           />
         )}
 
         {playing && !inLobby && !handOver && view !== null && (
           <TableScreen
+            solo={screen === 'solo'}
             game={game}
             view={view}
             session={session}
