@@ -139,20 +139,28 @@ html.four-colour {
 .called-king-chip {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-size: 12px;
-  padding: 3px 8px 3px 4px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--paper-light);
-  border: 1px solid var(--rule);
+  border: 1.5px solid var(--gold);
   white-space: nowrap;
+}
+.called-rank {
+  font: 700 20px/1 var(--serif);
+}
+.called-suit {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
 /* The card itself says which king was called; the words are the first thing to
    go when the top bar runs out of room. */
 @media (max-width: 430px) and (orientation: portrait) {
   .called-label { display: none; }
-  .called-king-chip { padding: 3px 4px; }
+  .called-king-chip { padding: 3px 8px; }
   .contract-chip { font-size: 16px; }
 }
 
@@ -578,6 +586,30 @@ button:focus-visible {
 }
 .ladder .pass {
   grid-column: 1 / -1;
+}
+
+/* --- calling a king (five players) ---------------------------------------- */
+.king-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.king-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  min-width: 0;
+}
+.king-choice:hover {
+  border-color: var(--accent);
+}
+.king-suit {
+  width: 26px;
+  height: 26px;
+  display: block;
 }
 
 /* --- your own place at the table ----------------------------------------- */

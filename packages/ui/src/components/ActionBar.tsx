@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
-import { Bid, isTrump, type Card, type PlayerView } from '@tarot/engine';
+import { Bid, isTrump, suitOf, type Card, type PlayerView, type Suit } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
+import { Pip } from '../cards/pips.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { bidLabel, cardLabel, formatPoints, poigneeLabel } from '../state/labels.ts';
 import { CONTRACTS, MULTIPLIER, handStats } from '../state/insight.ts';
@@ -93,17 +94,20 @@ export function ActionBar(props: ActionBarProps): JSX.Element {
           <div className="prompt">
             {t.call.heading}. {t.call.detail}
           </div>
-          <div className="row">
+          <div className="king-choices">
             {can.calls.map((card) => (
               <button
                 key={card}
                 type="button"
-                className="ghost"
-                style={{ padding: 4, minWidth: 0 }}
+                className="king-choice"
                 onClick={() => props.onCall(card)}
-                aria-label={`${t.call.confirm} ${card}`}
+                aria-label={`${t.call.confirm} : ${cardLabel(card, t)}`}
               >
-                <CardFace card={card} width={44} />
+                <CardFace card={card} width={52} />
+                {/* The suit, large: it is the whole of the choice. */}
+                <svg className="king-suit" viewBox="0 0 20 20" aria-hidden="true">
+                  <Pip suit={suitOf(card) as Suit} x={10} y={10} size={19} />
+                </svg>
               </button>
             ))}
           </div>

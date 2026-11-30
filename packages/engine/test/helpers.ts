@@ -10,6 +10,7 @@ import {
   forcedTrumpCount,
   isTrump,
   legalActions,
+  firstLeadCalled,
   legalCards,
   legalCalls,
   makeRng,
@@ -127,7 +128,11 @@ export function playOut(
   while (s.phase === 'playing') {
     guard++;
     if (guard > 200) throw new Error('Play did not terminate');
-    const legal = legalCards(s.hands[s.currentPlayer] as Card[], s.currentTrick?.plays ?? []);
+    const legal = legalCards(
+      s.hands[s.currentPlayer] as Card[],
+      s.currentTrick?.plays ?? [],
+      firstLeadCalled(s.calledCard, s.tricks.length),
+    );
     s = applyAction(s, { type: 'PlayCard', player: s.currentPlayer, card: pick(s, legal) });
   }
   return s;
@@ -141,7 +146,11 @@ export function playCards(
 ): GameState {
   let s = state;
   for (let i = 0; i < n && s.phase === 'playing'; i++) {
-    const legal = legalCards(s.hands[s.currentPlayer] as Card[], s.currentTrick?.plays ?? []);
+    const legal = legalCards(
+      s.hands[s.currentPlayer] as Card[],
+      s.currentTrick?.plays ?? [],
+      firstLeadCalled(s.calledCard, s.tricks.length),
+    );
     s = applyAction(s, { type: 'PlayCard', player: s.currentPlayer, card: pick(s, legal) });
   }
   return s;

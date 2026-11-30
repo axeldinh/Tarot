@@ -187,6 +187,8 @@ export const fr = {
     'must-overtrump': 'Vous devez monter à l’atout',
     'must-follow-trump': 'Vous devez jouer un atout',
     'not-in-hand': 'Cette carte n’est pas dans votre main',
+    'called-suit-first-lead':
+      'Au premier tour, on n’ouvre pas dans la couleur du roi appelé, sauf avec le roi lui-même',
   },
   score: {
     heading: 'Décompte de la donne',

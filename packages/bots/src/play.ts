@@ -1,6 +1,7 @@
 import {
   LAYOUT,
   isExcuse,
+  firstLeadCalled,
   legalCards,
   type Card,
   type PlayerView,
@@ -20,7 +21,15 @@ function isLastTrick(view: PlayerView): boolean {
 export function greedyChoice(view: PlayerView): Card {
   const plays = view.currentTrick?.plays ?? [];
   const sideOf = makeSideOf(view.taker ?? view.self, view.partner);
-  return greedyCard(view.hand, plays, view.self, view.playerCount, sideOf, isLastTrick(view));
+  return greedyCard(
+    view.hand,
+    plays,
+    view.self,
+    view.playerCount,
+    sideOf,
+    isLastTrick(view),
+    firstLeadCalled(view.calledCard, view.tricks.length),
+  );
 }
 
 export interface CardChoice {
@@ -47,7 +56,7 @@ export function chooseCard(
   now: Clock,
 ): CardChoice {
   const plays = view.currentTrick?.plays ?? [];
-  let legal = legalCards(view.hand, plays);
+  let legal = legalCards(view.hand, plays, firstLeadCalled(view.calledCard, view.tricks.length));
   // Leading the Excuse early throws away what makes it valuable: it is a free
   // card that keeps a bout out of an opponent's hands, and it is worth most
   // when kept to the end. The search rated it as a harmless lead and was

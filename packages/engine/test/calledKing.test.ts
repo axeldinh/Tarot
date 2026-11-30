@@ -5,7 +5,10 @@ import {
   ROI,
   SUITS,
   applyAction,
+  firstLeadCalled,
+  illegalReason,
   king,
+  legalCards,
   legalActions,
   legalCalls,
   parseCard,
@@ -110,5 +113,52 @@ describe('the called king at five players', () => {
     expect(() =>
       applyAction(s, { type: 'CallKing', player: 1, card: suitCard(0, ROI) as Card }),
     ).toThrow(/player 0/);
+  });
+});
+
+describe('the first lead at five players', () => {
+  const HR = king(1);
+
+  it('cannot open the called suit, except with the called king itself', () => {
+    const hand = parseHand('H2 H7 HR S4 T5 EX');
+    expect(legalCards(hand, [], HR)).toEqual(parseHand('HR S4 T5 EX'));
+    expect(illegalReason(hand, [], parseCard('H2'), HR)).toBe('called-suit-first-lead');
+    // Following the suit when somebody else led it is not leading it.
+    const led = [{ player: 1, card: parseCard('H9') }];
+    expect(legalCards(hand, led, HR)).toContain(parseCard('H2'));
+  });
+
+  it('leads what a hand holds when it holds nothing but the called suit', () => {
+    const hand = parseHand('H2 H7');
+    expect(legalCards(hand, [], HR)).toEqual(hand);
+  });
+
+  it('applies to the first trick only', () => {
+    expect(firstLeadCalled(HR, 0)).toBe(HR);
+    expect(firstLeadCalled(HR, 1)).toBeNull();
+    expect(firstLeadCalled(null, 0)).toBeNull();
+  });
+
+  it('is enforced by the reducer, and missing from the legal actions', () => {
+    let s = fiveHanded({ 0: 'H2 H3 S4 T21 T20 T19', 3: 'HR' });
+    s = applyAction(s, { type: 'CallKing', player: 0, card: HR });
+    s = skipChelem(s);
+    expect(s.phase).toBe('playing');
+    expect(s.currentPlayer).toBe(0);
+    expect(() => applyAction(s, { type: 'PlayCard', player: 0, card: parseCard('H2') })).toThrow(
+      /cannot be played/,
+    );
+    const leads = legalActions(s)
+      .filter((a) => a.type === 'PlayCard')
+      .map((a) => (a as { card: Card }).card);
+    expect(leads).not.toContain(parseCard('H2'));
+    expect(leads).toContain(parseCard('S4'));
+  });
+
+  it('lets a taker who called his own king open with it', () => {
+    let s = fiveHanded({ 0: 'HR H2 S4 T21 T20' });
+    s = applyAction(s, { type: 'CallKing', player: 0, card: HR });
+    s = skipChelem(s);
+    expect(() => applyAction(s, { type: 'PlayCard', player: 0, card: HR })).not.toThrow();
   });
 });

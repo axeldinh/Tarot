@@ -5,6 +5,7 @@ import {
   isExcuse,
   isTrump,
   rankOf,
+  suitOf,
   type Card,
   type FollowSuit,
 } from './cards.ts';
@@ -44,8 +45,12 @@ export function highestTrumpRank(plays: readonly TrickPlay[]): number {
  * - Void in the suit and out of trumps: anything goes.
  * - The Excuse is always legal and ignores all of the above.
  */
-export function legalCards(hand: readonly Card[], plays: readonly TrickPlay[]): Card[] {
-  if (plays.length === 0) return [...hand];
+export function legalCards(
+  hand: readonly Card[],
+  plays: readonly TrickPlay[],
+  firstLeadCalled: Card | null = null,
+): Card[] {
+  if (plays.length === 0) return leadable(hand, firstLeadCalled);
 
   const followSuit = trickFollowSuit(plays);
   // Only the Excuse has been played so far: nothing to follow yet.
@@ -76,8 +81,30 @@ export function legalCards(hand: readonly Card[], plays: readonly TrickPlay[]): 
   return withExcuse(hand.filter((c) => !isExcuse(c)));
 }
 
+/**
+ * The called-king lead rule, at five players. On the first trick nobody may
+ * lead the called king's suit — the partner cannot be flushed out on the
+ * opening lead — except with the called king itself. A hand that holds nothing
+ * else leads what it has.
+ */
+function leadable(hand: readonly Card[], called: Card | null): Card[] {
+  const suit = called === null ? null : suitOf(called);
+  if (suit === null) return [...hand];
+  const allowed = hand.filter((c) => c === called || suitOf(c) !== suit);
+  return allowed.length > 0 ? allowed : [...hand];
+}
+
+/**
+ * The card the lead rule protects for a trick, if any: the called card, and
+ * only before the first trick has been won. Pass the result to `legalCards`.
+ */
+export function firstLeadCalled(calledCard: Card | null, tricksDone: number): Card | null {
+  return tricksDone === 0 ? calledCard : null;
+}
+
 export type IllegalReason =
   | 'not-in-hand'
+  | 'called-suit-first-lead'
   | 'must-follow-suit'
   | 'must-play-trump'
   | 'must-overtrump'
@@ -88,9 +115,11 @@ export function illegalReason(
   hand: readonly Card[],
   plays: readonly TrickPlay[],
   card: Card,
+  firstLeadCalledCard: Card | null = null,
 ): IllegalReason | null {
   if (!hand.includes(card)) return 'not-in-hand';
-  if (legalCards(hand, plays).includes(card)) return null;
+  if (legalCards(hand, plays, firstLeadCalledCard).includes(card)) return null;
+  if (plays.length === 0) return 'called-suit-first-lead';
 
   const followSuit = trickFollowSuit(plays);
   const trumps = hand.filter(isTrump);

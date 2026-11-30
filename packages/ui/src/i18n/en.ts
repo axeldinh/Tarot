@@ -186,6 +186,8 @@ export const en: Dict = {
     'must-overtrump': 'You must overtrump',
     'must-follow-trump': 'You must play a trump',
     'not-in-hand': 'That card is not in your hand',
+    'called-suit-first-lead':
+      'On the first trick, the called king\'s suit cannot be led except with the king itself',
   },
   score: {
     heading: 'Hand score',
