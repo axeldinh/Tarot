@@ -13,6 +13,8 @@ import {
   type Card,
   type Suit,
 } from '@tarot/engine';
+import { useI18n } from '../i18n/index.ts';
+import { cardLabel } from '../state/labels.ts';
 import { Court, FIGURE_HEIGHT, FIGURE_WIDTH } from './courts.tsx';
 import { Pip, SUIT_COLOUR } from './pips.tsx';
 import { ExcuseScene, SCENE_HEIGHT, SCENE_WIDTH, TrumpScene } from './trumps.tsx';
@@ -59,6 +61,8 @@ export interface CardFaceProps {
   /** Rendered width in CSS pixels; the height follows. */
   width?: number;
   className?: string;
+  /** Overrides the spoken name, e.g. to add who played the card. */
+  ariaLabel?: string;
 }
 
 /**
@@ -211,9 +215,11 @@ function Arch({ children }: { children: JSX.Element }): JSX.Element {
   );
 }
 
-export function CardFace({ card, width = CARD_WIDTH, className }: CardFaceProps): JSX.Element {
+export function CardFace({ card, width = CARD_WIDTH, className, ariaLabel }: CardFaceProps): JSX.Element {
   const height = (width / CARD_WIDTH) * CARD_HEIGHT;
-  const label = cardId(card);
+  const { t } = useI18n();
+  const id = cardId(card);
+  const label = ariaLabel ?? cardLabel(card, t);
   const bout = isBout(card);
   const shared = {
     className,
@@ -222,7 +228,7 @@ export function CardFace({ card, width = CARD_WIDTH, className }: CardFaceProps)
     viewBox: `0 0 ${CARD_WIDTH} ${CARD_HEIGHT}`,
     role: 'img' as const,
     'aria-label': label,
-    'data-card': label,
+    'data-card': id,
   };
 
   if (isExcuse(card)) {

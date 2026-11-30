@@ -30,7 +30,7 @@ export function RoundScore({ view }: RoundScoreProps): JSX.Element | null {
   ];
 
   return (
-    <div className="round-score" data-testid="round-score">
+    <div className="round-score" data-testid="round-score" role="group" aria-label={t.a11y.tally}>
       <div className="tally">
         <span>
           <b>{t.table.takerHas(formatPoints(taker), live.target)}</b>

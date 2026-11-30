@@ -298,6 +298,26 @@ export const fr = {
     yes: 'Oui',
     no: 'Non',
   },
+  a11y: {
+    hand: 'Votre main',
+    trick: 'Pli en cours',
+    tally: 'Points de la donne en cours',
+    scores: 'Tableau des scores',
+    previousTrick: 'Dernier pli : cartes jouées',
+    cardBy: (card: string, who: string) => `${card}, ${who}`,
+    played: (who: string, card: string) => `${who} joue ${card}`,
+    youPlayed: (card: string) => `Vous jouez ${card}`,
+    turnOf: (who: string) => `Au tour de ${who}`,
+    yourTurnBid: 'À vous d’enchérir',
+    card: {
+      excuse: 'L’Excuse',
+      trump: (n: number) => `Atout ${n}`,
+      rank: (n: number) =>
+        ({ 1: 'As', 11: 'Valet', 12: 'Cavalier', 13: 'Dame', 14: 'Roi' })[n] ?? String(n),
+      suit: { spades: 'pique', hearts: 'cœur', diamonds: 'carreau', clubs: 'trèfle' },
+      of: (rank: string, suit: string) => `${rank} de ${suit}`,
+    },
+  },
 };
 
 export type Dict = typeof fr;

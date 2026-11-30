@@ -10,7 +10,7 @@ import {
   type PlayerView,
 } from '@tarot/engine';
 import { GameHost, newSession } from '@tarot/net';
-import { fr } from '../src/i18n/index.ts';
+import { en, fr } from '../src/i18n/index.ts';
 import {
   bidLabel,
   cardLabel,
@@ -56,11 +56,15 @@ describe('labels', () => {
   });
 
   it('name cards for a screen reader', () => {
-    expect(cardLabel(parseCard('SR'), fr)).toBe('Roi ♠');
-    expect(cardLabel(parseCard('HD'), fr)).toBe('Dame ♥');
+    expect(cardLabel(parseCard('SR'), fr)).toBe('Roi de pique');
+    expect(cardLabel(parseCard('HD'), fr)).toBe('Dame de cœur');
     expect(cardLabel(parseCard('T21'), fr)).toBe('Atout 21');
-    expect(cardLabel(parseCard('EX'), fr)).toBe('Excuse');
-    expect(cardLabel(parseCard('D7'), fr)).toBe('7 ♦');
+    expect(cardLabel(parseCard('EX'), fr)).toBe('L’Excuse');
+    expect(cardLabel(parseCard('D7'), fr)).toBe('7 de carreau');
+    expect(cardLabel(parseCard('C1'), fr)).toBe('As de trèfle');
+    expect(cardLabel(parseCard('HR'), en)).toBe('King of hearts');
+    expect(cardLabel(parseCard('T21'), en)).toBe('Trump 21');
+    expect(cardLabel(parseCard('EX'), en)).toBe('The Excuse');
   });
 });
 

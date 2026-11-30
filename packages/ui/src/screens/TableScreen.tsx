@@ -24,10 +24,11 @@ import { PlayerBadge } from '../components/PlayerBadge.tsx';
 import { RoundScore } from '../components/RoundScore.tsx';
 import { Scoreboard } from '../components/Scoreboard.tsx';
 import { Sheet } from '../components/Sheet.tsx';
+import { LiveAnnouncer } from '../components/LiveAnnouncer.tsx';
 import { Toast } from '../components/Toast.tsx';
 import { TrickArea, seatAnchor } from '../components/TrickArea.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { bidLabel, illegalLabel, poigneeLabel } from '../state/labels.ts';
+import { bidLabel, cardLabel, illegalLabel, poigneeLabel } from '../state/labels.ts';
 import { affordances, ecartState, reasonFor } from '../state/moves.ts';
 import type { GameApi } from '../state/gameApi.ts';
 
@@ -211,6 +212,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
         </button>
       </div>
 
+      <LiveAnnouncer view={view} seatName={seatName} />
+
       <RoundScore view={view} />
 
       {view.phase === 'bidding' && (
@@ -241,9 +244,15 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit }
             type="button"
             className="last-trick-mini"
             aria-label={t.table.lastTrick}
+            aria-describedby="last-trick-desc"
             onClick={() => setLastTrickOpen(true)}
           >
             <span className="title">{t.table.lastTrick}</span>
+            <span id="last-trick-desc" className="sr-only">
+              {lastTrick.plays
+                .map((p) => t.a11y.cardBy(cardLabel(p.card as Card, t), seatName(p.player)))
+                .join(', ')}
+            </span>
             <span className="cards">
               {lastTrick.plays.map((play) => (
                 <span
