@@ -311,8 +311,15 @@ describe('the table', () => {
     expect(host).not.toBeNull();
     show(apiOf as () => SoloGameApi);
     // Every seat's view carries the called card, including seats that are
-    // neither the taker nor the (still secret) partner.
-    expect(document.querySelector('.called-king-chip')).toBeTruthy();
+    // neither the taker nor the (still secret) partner, and it is shown on
+    // the name tag of whoever called it — once, and nowhere else.
+    const view = seatView(host as GameHost, 0);
+    const chips = document.querySelectorAll('.called-king-chip');
+    expect(chips).toHaveLength(1);
+    const taker = view.taker as number;
+    const owner = taker === 0 ? document.querySelector('.self-strip') : screen.getByTestId(`badge-${taker}`);
+    expect(owner?.contains(chips[0] as Element)).toBe(true);
+    expect(chips[0]?.getAttribute('aria-label')).toMatch(/^Roi appelé : /);
   });
 
   it('shows the round score, taker against defence, at zero before any trick is won', () => {
