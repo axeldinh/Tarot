@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 import { useI18n } from '../i18n/index.ts';
 
 export interface SheetProps {
@@ -7,11 +7,29 @@ export interface SheetProps {
   children: ReactNode;
 }
 
+/**
+ * A panel that slides up over the table. Escape closes it, a tap outside
+ * closes it, and focus moves into it when it opens so a keyboard or a screen
+ * reader lands on what was just opened rather than on the table behind it.
+ */
 export function Sheet({ title, onClose, children }: SheetProps): JSX.Element {
   const { t } = useI18n();
+  const inner = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    inner.current?.focus();
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') close.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
-    <div className="sheet" role="dialog" aria-label={title} onClick={onClose}>
-      <div className="sheet-inner" onClick={(e) => e.stopPropagation()}>
+    <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="sheet-inner" ref={inner} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
         {children}
         <div className="stack" style={{ marginTop: 16 }}>

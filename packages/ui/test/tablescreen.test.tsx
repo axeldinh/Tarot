@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
   Bid,
+  EXCUSE,
   LAYOUT,
   legalCards,
   sideOf,
@@ -217,7 +218,10 @@ describe('the table', () => {
     expect(screen.getByText('Aucune donne jouée.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Règles' }));
     expect(onRules).toHaveBeenCalled();
+    // Quitting throws a game away, so the first tap only asks.
     fireEvent.click(screen.getByRole('button', { name: 'Quitter la partie' }));
+    expect(onQuit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, quitter la partie' }));
     expect(onQuit).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByText('Aucune donne jouée.')).toBeNull();
@@ -266,8 +270,10 @@ describe('the table', () => {
     const { container } = show(api);
     const roundScore = screen.getByTestId('round-score');
     expect(roundScore).toBeTruthy();
-    expect(container.querySelector('.round-score-side.taker .amount')?.textContent).toBe('0');
-    expect(container.querySelector('.round-score-side.defence .amount')?.textContent).toBe('0');
+    void container;
+    // No bout has fallen yet, so the taker would need the full 56.
+    expect(roundScore.textContent).toContain('Preneur 0 sur 56');
+    expect(roundScore.textContent).toContain('Défense 0');
   });
 
   it("tallies the round score from tricks won as the hand is played, taker's side against the defence's", () => {
@@ -288,13 +294,18 @@ describe('the table', () => {
 
     let takerPoints2 = 0;
     let defencePoints2 = 0;
+    const side = (seat: number) => sideOf(seat, view.taker as number, view.partner);
     for (const trick of view.tricks) {
-      const points2 = sumPoints2(trick.plays.map((p) => p.card));
-      if (sideOf(trick.winner, view.taker as number, view.partner) === 'taker') {
-        takerPoints2 += points2;
-      } else {
-        defencePoints2 += points2;
+      let points2 = sumPoints2(trick.plays.map((p) => p.card));
+      // The Excuse stays with whoever played it, a low card going the other way.
+      const excuse = trick.plays.find((p) => p.card === EXCUSE);
+      if (excuse && side(excuse.player) !== side(trick.winner)) {
+        points2 -= 8;
+        if (side(excuse.player) === 'taker') takerPoints2 += 8;
+        else defencePoints2 += 8;
       }
+      if (side(trick.winner) === 'taker') takerPoints2 += points2;
+      else defencePoints2 += points2;
     }
 
     const { container } = show(() => ({
@@ -309,12 +320,9 @@ describe('the table', () => {
       dismissRejection: () => {},
     }));
 
-    expect(container.querySelector('.round-score-side.taker .amount')?.textContent).toBe(
-      formatPoints(takerPoints2 / 2),
-    );
-    expect(container.querySelector('.round-score-side.defence .amount')?.textContent).toBe(
-      formatPoints(defencePoints2 / 2),
-    );
+    const text = container.querySelector('[data-testid="round-score"]')?.textContent ?? '';
+    expect(text).toContain(`Preneur ${formatPoints(takerPoints2 / 2)} sur`);
+    expect(text).toContain(`Défense ${formatPoints(defencePoints2 / 2)}`);
   });
 
   it('lets a player check the trick that was just played, until the next one starts', () => {

@@ -35,7 +35,7 @@ export function Scoreboard({ session }: { session: SessionSnapshot }): JSX.Eleme
             })}
           </tr>
         ))}
-        <tr>
+        <tr className="total">
           <th>{t.score.running}</th>
           {session.seats.map((seat) => (
             <th key={seat.seat}>{formatSigned(session.totals[seat.seat] ?? 0)}</th>

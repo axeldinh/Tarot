@@ -417,6 +417,8 @@ export function App({
                 result={view.result ?? null}
                 session={session}
                 onNext={() => game.nextHand()}
+                self={game.seat}
+                chien={view.revealedChien}
               />
             }
           />

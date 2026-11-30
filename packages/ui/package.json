@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@capacitor/core": "^8.5.2",
+    "@fontsource/bodoni-moda": "^5.3.0",
+    "@fontsource/geist": "^5.3.0",
     "@tarot/bots": "workspace:*",
     "@tarot/capacitor-nearby": "workspace:*",
     "@tarot/engine": "workspace:*",

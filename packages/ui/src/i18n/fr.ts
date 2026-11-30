@@ -75,6 +75,16 @@ export const fr = {
     gardeContre: 'Garde Contre',
     yourTurn: 'À vous d’enchérir',
     waiting: (who: string) => `${who} enchérit…`,
+    toBeat: (bid: string, who: string) => `À battre : ${bid} de ${who}`,
+    nothingYet: 'Personne n’a encore pris',
+    handStats: (bouts: number, trumps: number, kings: number, points: string) =>
+      `${bouts} bout${bouts > 1 ? 's' : ''} · ${trumps} atout${trumps > 1 ? 's' : ''} · ${kings} roi${kings > 1 ? 's' : ''} · ${points} points en main`,
+    chienFate: {
+      petite: 'Le chien est montré, puis vous revient',
+      garde: 'Le chien est montré, puis vous revient',
+      gardeSans: 'Personne ne le voit ; ses points sont à vous',
+      gardeContre: 'Il part, caché, chez la défense',
+    },
   },
   phase: {
     bidding: 'Enchères',
@@ -92,7 +102,7 @@ export const fr = {
   },
   chien: {
     heading: 'Le chien',
-    takeIn: 'Le chien entre dans votre main.',
+    takeIn: 'il entre dans votre main.',
     hidden: 'Le chien reste caché.',
     forTaker: 'Le chien compte pour le preneur.',
     forDefence: 'Le chien compte pour la défense.',
@@ -144,6 +154,24 @@ export const fr = {
     allTricks: 'Tous les plis',
     trickN: (n: number) => `Pli ${n}`,
     earlierTricks: 'Plis précédents',
+    dealerTag: 'donne',
+    takerHas: (points: string, target: number) => `Preneur ${points} sur ${target}`,
+    defenceHas: (points: string) => `Défense ${points}`,
+    boutCount: (n: number) => `${n} bout${n > 1 ? 's' : ''} au preneur`,
+    bouts: {
+      petit: 'Le Petit',
+      vingtEtUn: 'Le 21',
+      excuse: 'L’Excuse',
+    },
+    boutWhere: {
+      out: 'pas encore tombé',
+      taker: 'au preneur',
+      defence: 'à la défense',
+      mine: 'dans votre main',
+    },
+    quitConfirm: 'Oui, quitter la partie',
+    quitSoloNote: 'La partie est enregistrée : vous pourrez la reprendre.',
+    quitTableNote: 'Les autres joueurs continueront sans vous.',
   },
   illegal: {
     'must-follow-suit': 'Vous devez fournir à la couleur',
@@ -162,7 +190,7 @@ export const fr = {
     points: 'Points du preneur',
     bouts: 'Bouts',
     target: 'Objectif',
-    diff: 'Écart',
+    diff: 'Différence',
     made: 'Contrat réussi',
     failed: 'Contrat chuté',
     multiplier: 'Multiplicateur',
@@ -176,7 +204,20 @@ export const fr = {
     deltas: 'Gains et pertes',
     running: 'Total de la partie',
     next: 'Donne suivante',
-    formula: 'base = 25 + |écart| + petit au bout, puis \u00d7 multiplicateur',
+    formula: 'base = 25 + |différence| + petit au bout, puis \u00d7 multiplicateur',
+    forYou: 'Pour vous',
+    sentence: (who: string, contract: string, made: boolean, by: string, you = false) =>
+      you
+        ? made
+          ? `Vous réussissez votre ${contract} de ${by}`
+          : `Vous chutez votre ${contract} de ${by}`
+        : made
+          ? `${who} réussit sa ${contract} de ${by}`
+          : `${who} chute sa ${contract} de ${by}`,
+    player: 'Joueur',
+    thisHand: 'Cette donne',
+    total2: 'Total',
+    chien: 'Le chien',
   },
   scoreboard: {
     heading: 'Scores de la partie',

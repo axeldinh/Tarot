@@ -2,7 +2,8 @@ import type { JSX } from 'react';
 import { Bid, isTrump, type Card, type PlayerView } from '@tarot/engine';
 import { CardFace } from '../cards/CardFace.tsx';
 import { useI18n } from '../i18n/index.ts';
-import { bidLabel, poigneeLabel } from '../state/labels.ts';
+import { bidLabel, formatPoints, poigneeLabel } from '../state/labels.ts';
+import { CONTRACTS, MULTIPLIER, handStats } from '../state/insight.ts';
 
 const DOT = '\u00b7';
 const ELLIPSIS = '\u2026';
@@ -38,24 +39,49 @@ export function ActionBar(props: ActionBarProps): JSX.Element {
   }
 
   switch (view.phase) {
-    case 'bidding':
+    case 'bidding': {
+      const stats = handStats(view.hand);
+      const fate = (bid: Bid): string =>
+        bid === Bid.Petite
+          ? t.bid.chienFate.petite
+          : bid === Bid.Garde
+            ? t.bid.chienFate.garde
+            : bid === Bid.GardeSans
+              ? t.bid.chienFate.gardeSans
+              : t.bid.chienFate.gardeContre;
       return (
         <div className="actions">
-          <div className="prompt">{t.bid.yourTurn}</div>
-          <div className="row">
-            {can.bids.map((bid) => (
+          <div className="prompt turn">{t.bid.yourTurn}</div>
+          <div className="hand-stats">
+            {t.bid.handStats(stats.bouts, stats.trumps, stats.kings, formatPoints(stats.points))}
+          </div>
+          {/* The whole ladder, with what each contract does to the chien and
+              how much it multiplies; the ones already outbid stay visible but
+              cannot be chosen. */}
+          <div className="ladder">
+            {CONTRACTS.map((bid) => (
               <button
                 key={bid}
                 type="button"
-                className={bid === Bid.Pass ? 'ghost' : 'primary'}
+                className="rung"
+                aria-label={bidLabel(bid, t)}
+                disabled={!can.bids.includes(bid)}
                 onClick={() => props.onBid(bid)}
               >
-                {bidLabel(bid, t)}
+                <span className="x">×{MULTIPLIER[bid]}</span>
+                <span className="t">
+                  <b>{bidLabel(bid, t)}</b>
+                  <span>{fate(bid)}</span>
+                </span>
               </button>
             ))}
+            <button type="button" className="ghost pass" onClick={() => props.onBid(Bid.Pass)}>
+              {bidLabel(Bid.Pass, t)}
+            </button>
           </div>
         </div>
       );
+    }
 
     case 'calling':
       return (

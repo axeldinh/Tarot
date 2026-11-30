@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { auction, standing } from '../state/insight.ts';
+import { useWakeLock } from '../state/useWakeLock.ts';
 import {
   Bid,
   LAYOUT,
@@ -42,6 +44,11 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
   const [note, setNote] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lastTrickOpen, setLastTrickOpen] = useState(false);
+  /** The menu's quit button asks once more before it throws a game away. */
+  const [confirmQuit, setConfirmQuit] = useState(false);
+
+  // Phones dim and lock between turns; keep the screen on while a hand is dealt.
+  useWakeLock(true);
   /** Which hand the player waved the poignee offer away in. */
   const [poigneeDeclined, setPoigneeDeclined] = useState<number | null>(null);
 
@@ -122,9 +129,25 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
   // one too many.
   const yourTurn = can.myTurn && view.phase === 'playing';
 
-  const contractChip = view.contract !== null
-    ? `${bidLabel(view.contract as Bid, t)} ${DOT} ${seatName(view.taker as number)}`
-    : t.phase[view.phase];
+  const contractChip =
+    view.contract !== null ? (
+      <>
+        {bidLabel(view.contract as Bid, t)} <span className="by">{DOT} {seatName(view.taker as number)}</span>
+      </>
+    ) : (
+      t.phase[view.phase]
+    );
+
+  const auctionSoFar = view.phase === 'bidding' ? auction(view) : [];
+  const best = view.phase === 'bidding' ? standing(view) : null;
+  const selfRole =
+    view.taker === view.self
+      ? t.table.taker
+      : view.partner === view.self && view.partner !== view.taker
+        ? t.table.partner
+        : view.taker !== null && view.phase !== 'discard'
+          ? t.table.defence
+          : null;
 
   return (
     <>
@@ -132,7 +155,7 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
         <span className="contract-chip">{contractChip}</span>
         {view.calledCard !== null && (
           <span className="called-king-chip" title={t.table.calledKing}>
-            <CardFace card={view.calledCard} width={36} />
+            <CardFace card={view.calledCard} width={22} />
             <span className="called-label">{t.table.calledKing}</span>
           </span>
         )}
@@ -148,6 +171,28 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
       </div>
 
       <RoundScore view={view} />
+
+      {view.phase === 'bidding' && (
+        <div className="auction" aria-label={t.phase.bidding}>
+          {auctionSoFar.map((entry) => (
+            <span
+              key={entry.seat}
+              className={`chip${entry.current ? ' current' : ''}${entry.bid !== null && entry.bid !== Bid.Pass ? ' bid' : ''}`}
+            >
+              {entry.current ? (
+                `${seatName(entry.seat)}…`
+              ) : (
+                <>
+                  {seatName(entry.seat)} <b>{bidLabel(entry.bid as Bid, t)}</b>
+                </>
+              )}
+            </span>
+          ))}
+          <span className="chip">
+            {best ? t.bid.toBeat(bidLabel(best.bid, t), seatName(best.seat)) : t.bid.nothingYet}
+          </span>
+        </div>
+      )}
 
       <div className="table">
         {lastTrick && (
@@ -229,6 +274,13 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
         />
       </div>
 
+      <div className="self-strip">
+        <span className="name">{seatName(view.self)}</span>
+        {selfRole && <span className="role">{selfRole}</span>}
+        {view.tricks.length > 0 && <span>{t.table.tricks(tricksBy[view.self] as number)}</span>}
+        {view.dealer === view.self && <span>{t.table.dealer}</span>}
+      </div>
+
       <Hand
         cards={view.hand}
         playable={playable}
@@ -243,15 +295,32 @@ export function TableScreen({ game, view, session, onRules, onQuit }: TableScree
 
 
       {menuOpen && (
-        <Sheet title={t.table.menu} onClose={() => setMenuOpen(false)}>
+        <Sheet
+          title={t.table.menu}
+          onClose={() => {
+            setMenuOpen(false);
+            setConfirmQuit(false);
+          }}
+        >
           <Scoreboard session={session} />
           <div className="stack" style={{ marginTop: 16 }}>
             <button type="button" onClick={onRules}>
               {t.table.rules}
             </button>
-            <button type="button" className="ghost" onClick={onQuit}>
-              {t.table.quit}
-            </button>
+            {confirmQuit ? (
+              <>
+                <p className="note" role="alert">
+                  {game.undo ? t.table.quitSoloNote : t.table.quitTableNote}
+                </p>
+                <button type="button" className="danger" onClick={onQuit}>
+                  {t.table.quitConfirm}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="ghost" onClick={() => setConfirmQuit(true)}>
+                {t.table.quit}
+              </button>
+            )}
           </div>
         </Sheet>
       )}

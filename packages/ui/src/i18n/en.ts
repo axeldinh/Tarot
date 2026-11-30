@@ -74,6 +74,16 @@ export const en: Dict = {
     gardeContre: 'Garde Contre',
     yourTurn: 'Your bid',
     waiting: (who: string) => `${who} is bidding…`,
+    toBeat: (bid: string, who: string) => `To beat: ${who}'s ${bid}`,
+    nothingYet: 'Nobody has taken yet',
+    handStats: (bouts: number, trumps: number, kings: number, points: string) =>
+      `${bouts} bout${bouts === 1 ? '' : 's'} · ${trumps} trump${trumps === 1 ? '' : 's'} · ${kings} king${kings === 1 ? '' : 's'} · ${points} points in hand`,
+    chienFate: {
+      petite: 'The chien is shown, then it is yours',
+      garde: 'The chien is shown, then it is yours',
+      gardeSans: 'Nobody sees it; its points count for you',
+      gardeContre: 'It goes, unseen, to the defence',
+    },
   },
   phase: {
     bidding: 'Bidding',
@@ -91,7 +101,7 @@ export const en: Dict = {
   },
   chien: {
     heading: 'The chien',
-    takeIn: 'The chien goes into your hand.',
+    takeIn: 'it goes into your hand.',
     hidden: 'The chien stays face down.',
     forTaker: 'The chien counts for the taker.',
     forDefence: 'The chien counts for the defence.',
@@ -143,6 +153,24 @@ export const en: Dict = {
     allTricks: 'All tricks',
     trickN: (n: number) => `Trick ${n}`,
     earlierTricks: 'Earlier tricks',
+    dealerTag: 'deals',
+    takerHas: (points: string, target: number) => `Taker ${points} of ${target}`,
+    defenceHas: (points: string) => `Defence ${points}`,
+    boutCount: (n: number) => `${n} bout${n === 1 ? '' : 's'} to the taker`,
+    bouts: {
+      petit: 'The Petit',
+      vingtEtUn: 'The 21',
+      excuse: 'The Excuse',
+    },
+    boutWhere: {
+      out: 'not played yet',
+      taker: 'with the taker',
+      defence: 'with the defence',
+      mine: 'in your hand',
+    },
+    quitConfirm: 'Yes, leave the game',
+    quitSoloNote: 'The game is saved: you can pick it up again later.',
+    quitTableNote: 'The other players will carry on without you.',
   },
   illegal: {
     'must-follow-suit': 'You must follow suit',
@@ -176,6 +204,15 @@ export const en: Dict = {
     running: 'Running total',
     next: 'Next hand',
     formula: 'base = 25 + |difference| + petit au bout, then x multiplier',
+    forYou: 'For you',
+    sentence: (who: string, contract: string, made: boolean, by: string, you = false) =>
+      made
+        ? `${you ? 'You make' : `${who} makes`} the ${contract} by ${by}`
+        : `${you ? 'You go' : `${who} goes`} down on the ${contract} by ${by}`,
+    player: 'Player',
+    thisHand: 'This hand',
+    total2: 'Total',
+    chien: 'The chien',
   },
   scoreboard: {
     heading: 'Scores so far',

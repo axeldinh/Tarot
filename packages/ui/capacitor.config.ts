@@ -14,7 +14,7 @@ const config: CapacitorConfig = {
   android: {
     // No http of any kind: everything is loaded from inside the package.
     allowMixedContent: false,
-    backgroundColor: '#0d3a20',
+    backgroundColor: '#f6f0e2',
   },
   server: {
     androidScheme: 'https',
