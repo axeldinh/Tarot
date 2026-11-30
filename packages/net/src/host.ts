@@ -4,7 +4,6 @@ import {
   isTerminal,
   playerView,
   type Action,
-  type Favour,
   type GameState,
   type PlayerCount,
   type PlayerView,
@@ -22,14 +21,24 @@ export interface SeatSpec {
   open?: boolean;
 }
 
+/**
+ * How many shuffles are drawn, the best kept for the human seats. Six is a
+ * clear lean, not a guarantee: plenty of deals are still ordinary.
+ */
+export const BETTER_HANDS_TRIES = 6;
+
 export interface HostOptions {
   playerCount: PlayerCount;
   seats: SeatSpec[];
   seed: number;
   dealer?: number;
   rules?: Partial<Rules>;
-  /** Solo only: lean every deal towards these seats. A table never sets it. */
-  favour?: Favour;
+  /**
+   * Lean every deal towards the human seats, so the bots are the ones at a
+   * disadvantage. Every human at the table gets the same lean, so it is fair
+   * between them; the flag is published in the session so all of them know.
+   */
+  betterHands?: boolean;
   /** Solo only. Table play must never let a player take a card back. */
   allowUndo?: boolean;
   /** Wait this long before a bot moves. Set 0 in tests. */
@@ -161,7 +170,14 @@ export class GameHost {
       dealer: this.session.dealer,
       seed: this.options.seed + this.session.handsDealt * 7919,
       ...(this.options.rules ? { rules: this.options.rules } : {}),
-      ...(this.options.favour ? { favour: this.options.favour } : {}),
+      ...(this.options.betterHands
+        ? {
+            favour: {
+              seats: this.slots.flatMap((slot, seat) => (slot.info.kind === 'human' ? [seat] : [])),
+              tries: BETTER_HANDS_TRIES,
+            },
+          }
+        : {}),
     });
   }
 
@@ -175,6 +191,7 @@ export class GameHost {
       ...this.session,
       seats: this.seatInfos(),
       undoAvailable: this.canUndo,
+      ...(this.options.betterHands ? { betterHands: true } : {}),
     };
     for (const listener of this.listeners) listener();
   }

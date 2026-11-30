@@ -64,6 +64,8 @@ export const en: Dict = {
     shareLink: 'Send the link',
     shareText: (code: string) => `Join my tarot table: code ${code}`,
     resuming: 'Rejoining the table…',
+    betterHandsNote:
+      'This table is set to "Better hands": the human players are dealt a little better than the bots.',
   },
   social: {
     reactionsLabel: 'Quick reactions',
@@ -325,7 +327,7 @@ export const en: Dict = {
     fourColourHint: 'Clubs in green, diamonds in orange.',
     betterHands: 'Better hands',
     betterHandsHint:
-      'In solo play, the deal leans a little in your favour. Statistics do not count these games. Takes effect from the next game.',
+      'The humans are dealt a little better than chance, against the bots. At a shared table every human gets the same lean and the table is told. Statistics do not count these games. Takes effect from the next game.',
     leftHanded: 'Left-handed layout',
     leftHandedHint: 'Mirrors the action buttons so the main one sits under the left thumb.',
     keepAwake: 'Keep the screen on',

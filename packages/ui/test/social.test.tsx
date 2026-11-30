@@ -129,3 +129,25 @@ describe('quick reactions on the table', () => {
     }
   });
 });
+
+describe('the better-hands notice', () => {
+  const base = {
+    id: 't',
+    playerCount: 4 as const,
+    phase: 'lobby' as const,
+    seats: [],
+    totals: [],
+    hands: [],
+    handsDealt: 0,
+    dealer: 0,
+    undoAvailable: false,
+  };
+  const props = { self: 0, onSetSeat: () => {}, onStart: () => {}, onLeave: () => {}, rejection: null };
+
+  it('tells the whole table in the lobby when the host has it on, and says nothing otherwise', () => {
+    const { rerender } = render(withFrench(<LobbyScreen {...props} session={{ ...base, betterHands: true }} isOwner={false} />));
+    expect(screen.getByTestId('better-hands-note').textContent).toContain('Meilleures donnes');
+    rerender(withFrench(<LobbyScreen {...props} session={base} isOwner={false} />));
+    expect(screen.queryByTestId('better-hands-note')).toBeNull();
+  });
+});

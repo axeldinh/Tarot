@@ -75,6 +75,11 @@ export function LobbyScreen({
       )}
       {code && isOwner && <InviteQr link={invite} />}
       <p className="muted">{waiting > 0 ? t.table_play.waiting : ''}</p>
+      {session.betterHands && (
+        <p className="note" data-testid="better-hands-note">
+          {t.table_play.betterHandsNote}
+        </p>
+      )}
 
       <SeatList seats={session.seats} self={self} canArrange={isOwner} onSetSeat={onSetSeat} />
 

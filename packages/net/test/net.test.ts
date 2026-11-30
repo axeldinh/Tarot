@@ -143,6 +143,48 @@ describe('the session scoreboard', () => {
   });
 });
 
+describe('a table with better hands on', () => {
+  /** Two people and two bots, so there is a human side and a bot side to compare. */
+  const strengths = (betterHands: boolean): { humans: number; bots: number; flag: boolean | undefined } => {
+    let humans = 0;
+    let bots = 0;
+    let flag: boolean | undefined;
+    for (let seed = 1; seed <= 60; seed++) {
+      const host = new GameHost({
+        playerCount: 4,
+        seats: [
+          { name: 'A', kind: 'human' },
+          { name: 'B', kind: 'human' },
+          { name: 'Bot C', kind: 'bot', level: 'debutant' },
+          { name: 'Bot D', kind: 'bot', level: 'debutant' },
+        ],
+        seed,
+        betterHands,
+        botDelayMs: 0,
+        schedule: immediate,
+      });
+      for (const seat of [0, 1]) humans += handStrength(seatView(host, seat).hand);
+      for (const seat of [2, 3]) bots += handStrength(host.viewFor(seat)?.hand ?? []);
+      flag = host.getSession().betterHands;
+    }
+    return { humans, bots, flag };
+  };
+
+  it('deals every human seat better hands than the bots, and tells the table', () => {
+    const on = strengths(true);
+    expect(on.humans).toBeGreaterThan(on.bots * 1.05);
+    expect(on.flag).toBe(true);
+  });
+
+  it('is an ordinary, unflagged deal when off', () => {
+    const off = strengths(false);
+    expect(off.flag).toBeUndefined();
+    // No systematic lean either way: within a few percent over the same seeds.
+    expect(off.humans / off.bots).toBeGreaterThan(0.9);
+    expect(off.humans / off.bots).toBeLessThan(1.1);
+  });
+});
+
 describe('the host', () => {
   it('plays a whole table of bots through to a result', () => {
     const host = new GameHost({

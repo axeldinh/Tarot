@@ -205,6 +205,8 @@ export function App({
             tableName: resumeTable.tableName,
             yourName: resumeTable.yourName,
             level: resumeTable.level,
+            // The flag is part of the session, so a resumed table keeps its lean.
+            ...(resumeTable.session.betterHands ? { betterHands: true } : {}),
             initialSession: resumeTable.session,
             ...(relaySocketFactory ? { socketFactory: relaySocketFactory } : {}),
           })
@@ -328,6 +330,7 @@ export function App({
             tableName: choice.tableName,
             yourName: name,
             level: choice.level,
+            ...(choice.betterHands ? { betterHands: true } : {}),
           });
           break;
         case 'join':
@@ -342,6 +345,7 @@ export function App({
             tableName: choice.tableName,
             yourName: name,
             level: choice.level,
+            ...(choice.betterHands ? { betterHands: true } : {}),
             ...(relaySocketFactory ? { socketFactory: relaySocketFactory } : {}),
           });
           break;

@@ -40,6 +40,12 @@ export interface SessionSnapshot {
    * table: taking a card back is a solo-only affordance.
    */
   undoAvailable: boolean;
+  /**
+   * The host leans every deal towards the human seats (see `BETTER_HANDS_TRIES`).
+   * Told to everyone at the table, so nobody is dealt better cards unknowingly.
+   * Absent means an ordinary deal.
+   */
+  betterHands?: boolean;
 }
 
 export interface HandRecord {

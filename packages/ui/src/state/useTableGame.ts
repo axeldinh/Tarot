@@ -38,6 +38,8 @@ export interface HostTableOptions {
   tableName: string;
   yourName: string;
   level: Level;
+  /** Lean every deal towards the human seats; the whole table is told. */
+  betterHands?: boolean;
   seed?: number;
 }
 
@@ -94,6 +96,7 @@ export async function hostTable(options: HostTableOptions): Promise<Live> {
     chienRevealMs: CHIEN_REVEAL_MS,
     standInLevel: options.level,
     hostPeer: LOCAL_PLAYER,
+    ...(options.betterHands ? { betterHands: true } : {}),
   });
 
   // Keep the advert honest as seats fill up and the game starts.
@@ -135,6 +138,7 @@ export interface HostOnlineTableOptions {
   tableName: string;
   yourName: string;
   level: Level;
+  betterHands?: boolean;
   seed?: number;
   /** Injected in tests; defaults to the real `WebSocket`. */
   socketFactory?: RelaySocketFactory;
@@ -186,6 +190,7 @@ export async function hostOnlineTable(options: HostOnlineTableOptions): Promise<
     chienRevealMs: CHIEN_REVEAL_MS,
     standInLevel: options.level,
     hostPeer: LOCAL_PLAYER,
+    ...(options.betterHands ? { betterHands: true } : {}),
     ...(options.initialSession ? { initialSession: options.initialSession } : {}),
   });
 

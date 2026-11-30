@@ -6,9 +6,18 @@ import { formatSigned } from '../state/labels.ts';
 /** Running totals and the hand-by-hand history for the sitting. */
 export function Scoreboard({ session }: { session: SessionSnapshot }): JSX.Element {
   const { t } = useI18n();
-  if (session.hands.length === 0) return <p className="muted">{t.scoreboard.none}</p>;
+  const note = session.betterHands ? <p className="muted">{t.table_play.betterHandsNote}</p> : null;
+  if (session.hands.length === 0) {
+    return (
+      <>
+        <p className="muted">{t.scoreboard.none}</p>
+        {note}
+      </>
+    );
+  }
 
   return (
+    <>
     <table className="scores" data-testid="scoreboard" aria-label={t.a11y.scores}>
       <thead>
         <tr>
@@ -43,5 +52,7 @@ export function Scoreboard({ session }: { session: SessionSnapshot }): JSX.Eleme
         </tr>
       </tbody>
     </table>
+    {note}
+    </>
   );
 }
