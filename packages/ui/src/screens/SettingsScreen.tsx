@@ -88,6 +88,7 @@ export function SettingsScreen({ onBack }: { onBack(): void }): JSX.Element {
         </div>
         <Toggle label={t.settings.largeCards} hint={t.settings.largeCardsHint} {...flag('largeCards')} />
         <Toggle label={t.settings.fourColour} hint={t.settings.fourColourHint} {...flag('fourColour')} />
+        <Toggle label={t.settings.leftHanded} hint={t.settings.leftHandedHint} {...flag('leftHanded')} />
         <div className="setting static">
           <span className="text">
             <b id="lang-label">{t.settings.language}</b>

@@ -247,6 +247,33 @@ export const fr = {
     total2: 'Total',
     chien: 'Le chien',
   },
+  summary: {
+    heading: 'Ce qui a fait la donne',
+    chelem: (side: 'taker' | 'defence', points: number, announcedFailed: boolean) =>
+      announcedFailed
+        ? `Le chelem annoncé a échoué (-${points} pour le preneur)`
+        : side === 'taker'
+          ? `Le camp du preneur a fait tous les plis : chelem (+${points})`
+          : `La défense a fait tous les plis : chelem (${points} pour la défense)`,
+    petit: (points: number) =>
+      points > 0
+        ? `Le camp du preneur a gagné le petit au bout (+${points})`
+        : `Le petit a été perdu au dernier pli (${points})`,
+    allBouts: (side: 'taker' | 'defence', target: number) =>
+      side === 'taker'
+        ? `Les trois bouts sont allés au camp du preneur : seulement ${target} points à faire`
+        : `Les trois bouts sont allés à la défense : le preneur devait faire ${target} points`,
+    bouts: (bouts: number, taken: string, target: number) =>
+      `Le camp du preneur avait ${bouts} bout${bouts > 1 ? 's' : ''} : ${taken} points pour un contrat de ${target}`,
+    close: (by: string, made: boolean) =>
+      made
+        ? `Contrat rempli de seulement ${by} point${Number(by) > 1 ? 's' : ''}`
+        : `Contrat manqué de seulement ${by} point${Number(by) > 1 ? 's' : ''}`,
+    poignee: (side: 'taker' | 'defence', points: number) =>
+      side === 'taker' ? `Poignée +${points} pour le camp du preneur` : `Poignée : ${points} pour la défense`,
+    misere: (who: string, kind: 'atouts' | 'tetes') =>
+      `${who} a annoncé une misère ${kind === 'atouts' ? 'd’atouts' : 'de têtes'}, payée par tous les autres`,
+  },
   scoreboard: {
     heading: 'Scores de la partie',
     hand: 'Donne',
@@ -301,6 +328,8 @@ export const fr = {
     largeCardsHint: 'Pour lire sa main de plus loin.',
     fourColour: 'Jeu à quatre couleurs',
     fourColourHint: 'Trèfle en vert, carreau en orange.',
+    leftHanded: 'Disposition gaucher',
+    leftHandedHint: 'Inverse les boutons d’action : le principal passe sous le pouce gauche.',
     keepAwake: 'Garder l’écran allumé',
     keepAwakeHint: 'Pendant une donne seulement.',
     sound: 'Sons',

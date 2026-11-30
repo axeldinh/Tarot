@@ -21,6 +21,8 @@ export interface Settings {
   sound: boolean;
   /** Short vibrations for the same moments, where the device has a motor. */
   haptics: boolean;
+  /** Mirrors the action buttons for a phone held in the left hand. */
+  leftHanded: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keepAwake: true,
   sound: false,
   haptics: false,
+  leftHanded: false,
 };
 
 const KEY = 'tarot.settings.v1';
@@ -58,6 +61,7 @@ export function loadSettings(): Settings {
       keepAwake: flag(parsed.keepAwake, DEFAULT_SETTINGS.keepAwake),
       sound: flag(parsed.sound, DEFAULT_SETTINGS.sound),
       haptics: flag(parsed.haptics, DEFAULT_SETTINGS.haptics),
+      leftHanded: flag(parsed.leftHanded, DEFAULT_SETTINGS.leftHanded),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

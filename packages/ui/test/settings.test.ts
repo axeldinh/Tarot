@@ -16,6 +16,7 @@ describe('the settings', () => {
       keepAwake: false,
       sound: true,
       haptics: true,
+      leftHanded: true,
     } as const;
     saveSettings(saved);
     expect(loadSettings()).toEqual(saved);
@@ -31,6 +32,13 @@ describe('the settings', () => {
     expect(loaded.haptics).toBe(false);
     localStorage.setItem('tarot.settings.v1', JSON.stringify({ sound: 'loud', haptics: 1 }));
     expect(loadSettings().sound).toBe(false);
+  });
+
+  it('read an older save without the left-handed flag as off, and ignore a junk one', () => {
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ pace: 'fast' }));
+    expect(loadSettings().leftHanded).toBe(false);
+    localStorage.setItem('tarot.settings.v1', JSON.stringify({ leftHanded: 'yes' }));
+    expect(loadSettings().leftHanded).toBe(false);
   });
 
   it('ignore junk rather than trust it', () => {
