@@ -20,9 +20,10 @@ export interface Env {
   ROOMS: DurableObjectNamespace;
   /**
    * Comma-separated list of origins allowed to connect. Unset (the default)
-   * allows any origin — fine for a private app nobody else has the URL to,
-   * and one less thing to configure before the relay is useful. Set it once
-   * this is public knowledge and abuse of the free tier becomes a concern.
+   * allows any origin, which keeps local development working with no setup
+   * but means any web page can spend this Worker's quota: set it in
+   * production (see README "Restricting origins"). Non-browser clients send no
+   * Origin header and are refused whenever this is set.
    */
   ALLOWED_ORIGINS?: string;
 }
@@ -69,11 +70,16 @@ export class TableRoomObject implements DurableObject {
     const server = pair[1];
     server.accept();
 
-    const id = this.room.join(new WebSocketRoomSocket(server), role);
+    const roomSocket = new WebSocketRoomSocket(server);
+    const id = this.room.join(roomSocket, role);
+    // Room full: the room has already closed this socket with a reason the
+    // client can read. Hand the (closing) client end back so it sees that close
+    // code rather than a bare failed upgrade.
+    if (id === null) return new Response(null, { status: 101, webSocket: client });
     server.addEventListener('message', (event: MessageEvent) => {
       if (typeof event.data === 'string') this.room.receive(id, event.data);
     });
-    const onGone = (): void => this.room.leave(id);
+    const onGone = (): void => this.room.leave(id, roomSocket);
     server.addEventListener('close', onGone);
     server.addEventListener('error', onGone);
 

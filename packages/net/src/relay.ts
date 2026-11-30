@@ -34,7 +34,7 @@ export interface RelaySocket {
   readonly readyState: number;
   onopen: (() => void) | null;
   onmessage: ((event: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((event?: { code?: number }) => void) | null;
   onerror: (() => void) | null;
 }
 
@@ -71,6 +71,20 @@ export function generateTableCode(): string {
     code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
   }
   return code;
+}
+
+/** Close codes the relay uses for its limits (packages/relay/src/room.ts). */
+function closeReason(code: number | undefined): string {
+  switch (code) {
+    case 4001:
+      return 'the table is full';
+    case 4002:
+      return 'the relay refused an oversize message';
+    case 4003:
+      return 'the relay is rate-limiting this connection';
+    default:
+      return 'the relay closed the connection';
+  }
 }
 
 function socketUrl(options: RelayConnectOptions, role: 'host' | 'guest'): string {
@@ -118,7 +132,9 @@ export class RelayTransport implements Transport {
 
     return new Promise((resolve, reject) => {
       socket.onerror = () => reject(new Error('could not reach the relay'));
-      socket.onclose = () => reject(new Error('the relay closed the connection'));
+      // One attempt, never a retry: a relay that closes us for a limit will
+      // close us again, so the caller gets the reason once and decides.
+      socket.onclose = (event) => reject(new Error(closeReason(event?.code)));
       socket.onmessage = (event) => {
         const frame = parse(event.data);
         if (!frame || frame.t !== 'welcome') return;
