@@ -6,8 +6,6 @@ import { useI18n } from '../i18n/index.ts';
 import { bidLabel, cardLabel, formatPoints, poigneeLabel } from '../state/labels.ts';
 import { CONTRACTS, MULTIPLIER, handStats } from '../state/insight.ts';
 
-const DOT = '\u00b7';
-const ELLIPSIS = '\u2026';
 import type { Affordances, EcartState } from '../state/moves.ts';
 
 export interface ActionBarProps {
