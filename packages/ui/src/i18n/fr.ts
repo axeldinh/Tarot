@@ -130,6 +130,8 @@ export const fr = {
     hidden: 'Le chien reste caché.',
     forTaker: 'Le chien compte pour le preneur.',
     forDefence: 'Le chien compte pour la défense.',
+    ofTaker: (who: string) => `Chien de ${who}`,
+    button: 'Chien',
   },
   ecart: {
     heading: 'Faites votre écart',
@@ -157,6 +159,8 @@ export const fr = {
     double: 'double',
     triple: 'triple',
     shownBy: (who: string, kind: string) => `${who} montre une poignée ${kind}`,
+    shownCards: (who: string, kind: string) => `Poignée ${kind} de ${who}`,
+    heading: 'Poignées montrées',
   },
   table: {
     taker: 'Preneur',

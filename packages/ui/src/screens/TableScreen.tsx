@@ -12,6 +12,7 @@ import {
   isTrump,
   type Card,
   type PlayerView,
+  type PoigneeDeclaration,
   type PoigneeKind,
 } from '@tarot/engine';
 import { CONFIG, chooseEcart } from '@tarot/bots';
@@ -69,6 +70,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit, 
   const [selected, setSelected] = useState<Card | null>(null);
   /** Which hand the player waved the poignee offer away in. */
   const [poigneeDeclined, setPoigneeDeclined] = useState<number | null>(null);
+  /** The poignee just declared, laid face up on the felt for a few seconds. */
+  const [poigneeShown, setPoigneeShown] = useState<PoigneeDeclaration | null>(null);
 
   // A new hand starts every trick count back at zero; carrying the sheet's
   // open flag across that would pop up the previous hand's last trick again
@@ -76,6 +79,9 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit, 
   useEffect(() => setLastTrickOpen(false), [session.handsDealt]);
 
   const lastTrick = view.tricks[view.tricks.length - 1] ?? null;
+  // On a Petite or a Garde the chien was turned face up, so the taker's chien
+  // stays consultable for the rest of the hand (a Garde sans / contre never shows it).
+  const hasChien = view.revealedChien.length > 0 && view.taker !== null;
 
   const base = affordances(view);
   const can =
@@ -133,6 +139,15 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit, 
     [view.phase, view.self, chienSize, game, settings.confirmPlay, selected],
   );
 
+  // A poignee's trumps are shown to the whole table: keep them on the felt long
+  // enough to read (tap to dismiss), and in the sheet for the rest of the hand.
+  useEffect(() => {
+    if (!poigneeShown) return;
+    const timer = setTimeout(() => setPoigneeShown(null), 7000);
+    return () => clearTimeout(timer);
+  }, [poigneeShown]);
+  useEffect(() => setPoigneeShown(null), [session.handsDealt]);
+
   // What another player declares is news: say it once, as it happens.
   const seen = useRef({ poignees: view.poignees.length, partner: view.partner, chelem: view.chelemAnnouncedBy });
   useEffect(() => {
@@ -140,6 +155,8 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit, 
     seen.current = { poignees: view.poignees.length, partner: view.partner, chelem: view.chelemAnnouncedBy };
     const news: string[] = [];
     for (const declared of view.poignees.slice(before.poignees)) {
+      // The trumps are laid on the table for everyone, the declarer included.
+      setPoigneeShown(declared);
       if (declared.player !== view.self) {
         news.push(t.poignee.shownBy(seatName(declared.player), poigneeLabel(declared.kind, t)));
       }
@@ -272,12 +289,38 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit, 
             </span>
           </button>
         )}
+        {hasChien && !view.chien && (
+          <button
+            type="button"
+            className="last-trick-mini chien-mini"
+            onClick={() => setLastTrickOpen(true)}
+          >
+            <span className="title">{t.chien.button}</span>
+          </button>
+        )}
         <TrickArea
           view={view}
           cardWidth={54}
           waitingFor={seatName(view.currentPlayer)}
           seatName={seatName}
         />
+        {poigneeShown && (
+          <button
+            type="button"
+            className="poignee-shown"
+            data-testid="poignee-shown"
+            onClick={() => setPoigneeShown(null)}
+          >
+            <span className="title">
+              {t.poignee.shownCards(seatName(poigneeShown.player), poigneeLabel(poigneeShown.kind, t))}
+            </span>
+            <span className="cards">
+              {poigneeShown.cards.map((card) => (
+                <CardFace key={card} card={card as Card} width={30} />
+              ))}
+            </span>
+          </button>
+        )}
         {others.map((seat, i) => {
           const info = session.seats[seat];
           if (!info) return null;
@@ -396,8 +439,33 @@ export function TableScreen({ game, view, session, onRules, onSettings, onQuit, 
         </Sheet>
       )}
 
-      {lastTrickOpen && lastTrick && (
+      {lastTrickOpen && (lastTrick || hasChien || view.poignees.length > 0) && (
         <Sheet title={t.table.allTricks} onClose={() => setLastTrickOpen(false)}>
+          {hasChien && view.taker !== null && (
+            <div className="sheet-section" data-testid="sheet-chien">
+              <h3>{t.chien.ofTaker(seatName(view.taker))}</h3>
+              <div className="sheet-cards">
+                {view.revealedChien.map((card) => (
+                  <CardFace key={card} card={card as Card} width={44} ariaLabel={cardLabel(card as Card, t)} />
+                ))}
+              </div>
+            </div>
+          )}
+          {view.poignees.length > 0 && (
+            <div className="sheet-section" data-testid="sheet-poignees">
+              <h3>{t.poignee.heading}</h3>
+              {view.poignees.map((p) => (
+                <div key={`${p.player}-${p.kind}`}>
+                  <p className="note">{t.poignee.shownCards(seatName(p.player), poigneeLabel(p.kind, t))}</p>
+                  <div className="sheet-cards">
+                    {p.cards.map((card) => (
+                      <CardFace key={card} card={card as Card} width={30} ariaLabel={cardLabel(card as Card, t)} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <TrickHistory tricks={view.tricks} seatName={seatName} />
         </Sheet>
       )}

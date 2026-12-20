@@ -174,12 +174,9 @@ export function TrickArea({
           </div>
         );
       })}
-      {/* In the middle, not at the winner's seat: there it landed on top of
-          their own card and their badge. The cards travelling towards them say
-          who won it; this only has to say what happened. */}
-      {gathering && seatName && (
-        <div className="trick-won">{t.table.trickTo(seatName(winnerSeat))}</div>
-      )}
+      {/* No caption on the trick being gathered: it sat in the middle of the
+          table and hid the very cards the player was trying to read. The cards
+          sliding to the winner say who took it, and the live region announces it. */}
     </div>
   );
 }

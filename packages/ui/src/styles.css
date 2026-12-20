@@ -1447,6 +1447,27 @@ table.scores tr.total th {
 .last-trick-mini .cards > span { opacity: 0.6; border-radius: 3px; line-height: 0; }
 .last-trick-mini .cards > .winner { opacity: 1; outline: 2px solid var(--gold); }
 
+/* The chien button sits under the last-trick chip, left of it when there is none. */
+.chien-mini { top: 10px; right: auto; left: 10px; }
+.poignee-shown {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  z-index: 4;
+  max-width: 96%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid var(--gold);
+  color: var(--felt-ink);
+  font: inherit;
+  min-height: 0;
+}
+.poignee-shown .title { display: block; font-size: 0.7rem; margin-bottom: 4px; }
+.poignee-shown .cards { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; line-height: 0; }
+.sheet-section h3 { font-size: 12px; margin: 8px 0 6px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+.sheet-cards { display: flex; flex-wrap: wrap; gap: 3px; line-height: 0; margin-bottom: 8px; }
 .trick-history h3 { font-size: 12px; margin: 14px 0 6px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.05em; }
 .trick-history { max-height: 40vh; overflow-y: auto; }
 .trick-history-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 12px; }
