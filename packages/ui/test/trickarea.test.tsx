@@ -74,10 +74,10 @@ describe('gathering up a trick', () => {
         rerender(<TrickArea view={gathered} cardWidth={40} seatName={seatName} />);
       });
 
-      // Held: still where they were played, and the table says who won it.
+      // Held: still where they were played. No caption covers the cards.
       expect(cards(container)).toHaveLength(4);
       expect(cards(container).every((c) => !c.classList.contains('away'))).toBe(true);
-      expect(container.querySelector('.trick-won')?.textContent).toBe('Pli pour Joueur 3');
+      expect(container.querySelector('.trick-won')).toBeNull();
 
       // Then on their way to the winner's seat.
       act(() => void vi.advanceTimersByTime(TRICK_HOLD_MS + 10));

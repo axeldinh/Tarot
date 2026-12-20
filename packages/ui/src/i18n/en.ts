@@ -129,6 +129,8 @@ export const en: Dict = {
     hidden: 'The chien stays face down.',
     forTaker: 'The chien counts for the taker.',
     forDefence: 'The chien counts for the defence.',
+    ofTaker: (who: string) => `${who}'s chien`,
+    button: 'Chien',
   },
   ecart: {
     heading: 'Make your ecart',
@@ -156,6 +158,8 @@ export const en: Dict = {
     double: 'double',
     triple: 'triple',
     shownBy: (who: string, kind: string) => `${who} shows a ${kind} poignee`,
+    shownCards: (who: string, kind: string) => `${who}'s ${kind} poignee`,
+    heading: 'Poignees shown',
   },
   table: {
     taker: 'Taker',
