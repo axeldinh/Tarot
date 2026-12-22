@@ -64,6 +64,8 @@ export const en: Dict = {
     shareLink: 'Send the link',
     shareText: (code: string) => `Join my tarot table: code ${code}`,
     resuming: 'Rejoining the table…',
+    resumeFailed: 'The table cannot be reached right now. Your seat is still remembered.',
+    tryAgain: 'Try again',
     betterHandsNote:
       'This table is set to "Better hands": the human players are dealt a little better than the bots.',
   },

@@ -19,6 +19,7 @@ import {
 import type { PlayerCount } from '@tarot/engine';
 import type { Level } from '@tarot/bots';
 import type { GameApi } from './gameApi.ts';
+import { onDeviceWake } from './wake.ts';
 import { CHIEN_REVEAL_MS, TRICK_PAUSE_MS } from './timing.ts';
 
 export type TableRole = 'host' | 'guest';
@@ -175,6 +176,7 @@ export async function hostOnlineTable(options: HostOnlineTableOptions): Promise<
     code,
     ...(options.socketFactory ? { socketFactory: options.socketFactory } : {}),
   });
+  const stopWaking = onDeviceWake(() => radio.wake());
   // Same reasoning as hostTable(): the host's own player goes through the
   // loopback, so the host is not a privileged special case in the game loop.
   const loopback = new LocalNetwork();
@@ -202,6 +204,7 @@ export async function hostOnlineTable(options: HostOnlineTableOptions): Promise<
     client,
     server,
     close: () => {
+      stopWaking();
       client.close();
       server.close();
     },
@@ -245,7 +248,14 @@ export async function joinOnlineTable(options: JoinOnlineTableOptions): Promise<
     client.close();
     throw error;
   }
-  return { client, close: () => client.close() };
+  const stopWaking = onDeviceWake(() => transport.wake());
+  return {
+    client,
+    close: () => {
+      stopWaking();
+      client.close();
+    },
+  };
 }
 
 function waitForSeat(client: TableClient, timeoutMs: number): Promise<void> {

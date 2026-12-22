@@ -245,6 +245,13 @@ and only once the grace period runs out does a bot play the seat out. The seat
 keeps its name and its score throughout, and the moment the player returns the
 stand-in steps down, mid-hand if need be.
 
+Online, the page does this by itself. Phones cut a browser's connection when the
+player opens another app, so `RelayTransport` dials again until the table is left
+on purpose, immediately when the page is back on screen, and the client reclaims
+its seat with its token. If the phone threw the page away altogether, reopening
+it returns to the same seat. When it is the *host's* phone that goes away the
+table pauses for everyone until it returns: the game lives on that device.
+
 **Permissions.** The app asks for nothing at install time. Bluetooth and Wi-Fi
 are requested the first time somebody opens the table screen, after a sentence
 explaining why a card game wants them, and each permission is bounded to the

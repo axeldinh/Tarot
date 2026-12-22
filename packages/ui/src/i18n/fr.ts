@@ -61,6 +61,8 @@ export const fr = {
     standIn: 'robot remplaçant',
     reconnecting: 'Reconnexion…',
     resuming: 'Reprise de la tablée…',
+    resumeFailed: 'La tablée est injoignable pour le moment. Votre place reste mémorisée.',
+    tryAgain: 'Réessayer',
     betterHandsNote:
       'Cette tablée est réglée sur « Meilleures donnes » : les joueurs humains sont un peu mieux servis que les robots.',
     copyCode: 'Copier le code',

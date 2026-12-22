@@ -268,10 +268,12 @@ export class GameHost {
       // the table may have been restarted while the device was away.
     }
 
-    const wanted =
-      request.seat === undefined ? undefined : this.slots[request.seat];
+    let wanted = request.seat === undefined ? undefined : this.slots[request.seat];
     if (request.seat !== undefined && (!wanted || !this.isOpen(wanted))) {
-      return { code: 'seat-taken', message: `Seat ${request.seat} is not free` };
+      // Someone returning to a restarted table would like their old seat, and
+      // with it their line on the scoreboard, but any seat beats none.
+      if (request.token) wanted = undefined;
+      else return { code: 'seat-taken', message: `Seat ${request.seat} is not free` };
     }
     const slot = wanted ?? this.slots.find((s) => this.isOpen(s));
     if (!slot) return { code: 'table-full', message: 'Every seat is taken' };
@@ -288,6 +290,11 @@ export class GameHost {
     this.emit();
     this.kickBots();
     return { seat: slot.info.seat, token: slot.token };
+  }
+
+  /** How whoever holds this seat reclaims it. Only ever told to that device. */
+  tokenOf(seat: number): string | null {
+    return this.slots[seat]?.token ?? null;
   }
 
   private welcomeBack(slot: SeatSlot, name: string): void {

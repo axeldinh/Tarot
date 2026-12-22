@@ -90,12 +90,6 @@ export function App({
   );
   const [config, setConfig] = useState<GameConfig | null>(initialConfig ?? null);
   const [resume, setResume] = useState<SavedGame | null>(null);
-  // A table this device was sitting at over the relay when a reload wiped the
-  // page out from under it — read once, so the same reload that lost the game
-  // is the one that gets it straight back rather than dumping the player at
-  // setup. Read even when this build has no relay: `online` and the resume
-  // effect below both check `relay` again before acting on it.
-  const [resumeTable] = useState(() => loadOnlineTable());
   // Opened from an invite link: read the code once, then take it out of the
   // address bar so a reload does not keep sending the player back to join.
   const [inviteCode] = useState(() => {
@@ -103,10 +97,24 @@ export function App({
     if (code) globalThis.history?.replaceState(null, '', globalThis.location.pathname);
     return code;
   });
+  // A table this device was sitting at over the relay when a reload wiped the
+  // page out from under it — read once, so the same reload that lost the game
+  // is the one that gets it straight back rather than dumping the player at
+  // setup. Read even when this build has no relay: `online` and the resume
+  // effect below both check `relay` again before acting on it.
+  // An invite to that same table is a player finding their way back; an invite
+  // to another one is a player who has moved on.
+  const [resumeTable] = useState(() => {
+    const table = loadOnlineTable();
+    return table && inviteCode && inviteCode !== table.code ? null : table;
+  });
+  /** Which attempt at resuming this is; null once there is nothing to resume. */
+  const [resumeTry, setResumeTry] = useState<number | null>(resumeTable && relay ? 0 : null);
+  const [resumeFailed, setResumeFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>(() => {
     if (initialConfig) return 'solo';
-    if (inviteCode && relay) return 'table-setup';
     if (resumeTable && relay) return 'table-resuming';
+    if (inviteCode && relay) return 'table-setup';
     return 'setup';
   });
   const [returnTo, setReturnTo] = useState<Screen>('setup');
@@ -189,8 +197,9 @@ export function App({
   // move through — the connection sits there looking fine, having received
   // its last good state before going quiet.
   useEffect(() => {
-    if (!resumeTable || !relay) return;
+    if (resumeTry === null || !resumeTable || !relay) return;
     let cancelled = false;
+    setResumeFailed(false);
     setYourName(resumeTable.yourName);
     setRole(resumeTable.role);
     setOnline(true);
@@ -229,11 +238,10 @@ export function App({
       })
       .catch(() => {
         if (cancelled) return;
-        // The table is gone, or the code no longer leads anywhere: nothing
-        // left to reclaim, so fall back to a normal cold start.
-        clearOnlineTable();
-        setOnline(false);
-        setScreen('setup');
+        // A phone just back from another app often has no network for a second
+        // or two, and the host may be away as well. What is on disk is the only
+        // way back to this seat, so the player decides when to give up on it.
+        setResumeFailed(true);
       });
     return () => {
       cancelled = true;
@@ -241,6 +249,14 @@ export function App({
     // `resumeTable` is read from storage once, in its own initializer, and
     // never changes; `relay` and `relaySocketFactory` are likewise fixed for
     // the life of the app.
+  }, [resumeTry]);
+
+  const abandonResume = useCallback(() => {
+    setResumeTry(null);
+    clearOnlineTable();
+    setOnline(false);
+    setHostMeta(null);
+    setScreen('setup');
   }, []);
 
   // Keep enough of an online table on disk to get back to it after a reload:
@@ -350,15 +366,21 @@ export function App({
             ...(relaySocketFactory ? { socketFactory: relaySocketFactory } : {}),
           });
           break;
-        case 'join-online':
+        case 'join-online': {
           if (!relay) return;
+          // Typing the code of a table we already hold a seat at: ask for that
+          // seat, not a new one the table no longer has.
+          const held = loadOnlineTable();
+          const token = held?.role === 'guest' && held.code === choice.code ? held.token : null;
           started = joinOnlineTable({
             relayUrl: relay,
             code: choice.code,
             yourName: name,
+            ...(token ? { token } : {}),
             ...(relaySocketFactory ? { socketFactory: relaySocketFactory } : {}),
           });
           break;
+        }
       }
       setRole(choice.kind === 'host' || choice.kind === 'host-online' ? 'host' : 'guest');
       setOnline(choice.kind === 'host-online' || choice.kind === 'join-online');
@@ -416,7 +438,17 @@ export function App({
         <div className="app">
           <div className="screen">
             <h2>{DICTS[lang].table_play.heading}</h2>
-            <p className="muted">{DICTS[lang].table_play.resuming}</p>
+            <p className="muted" role="status">
+              {resumeFailed ? DICTS[lang].table_play.resumeFailed : DICTS[lang].table_play.resuming}
+            </p>
+            {resumeFailed && (
+              <button type="button" className="primary" onClick={() => setResumeTry((n) => (n ?? 0) + 1)}>
+                {DICTS[lang].table_play.tryAgain}
+              </button>
+            )}
+            <button type="button" className="ghost" onClick={abandonResume}>
+              {DICTS[lang].table_play.leaveTable}
+            </button>
           </div>
         </div>
       </Providers>
@@ -453,6 +485,11 @@ export function App({
   return (
     <Providers i18n={i18n} settings={settingsApi} timing={timing}>
       <div className="app">
+        {screen === 'table' && table.reconnecting && (
+          <div className="link-banner" role="status">
+            {DICTS[lang].table_play.reconnecting}
+          </div>
+        )}
         {!playing && (
           <SetupScreen
             saved={saved}

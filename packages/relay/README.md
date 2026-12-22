@@ -86,7 +86,12 @@ breaks one is closed on its own; nobody else at the table is affected.
 Over the rate limit the socket is closed rather than having frames silently
 dropped, because a dropped game message would desynchronise the table without
 anyone knowing. `RelayTransport` turns the code into a one-shot error ("the
-table is full", ...) and never reconnects by itself.
+table is full", ...) when first connecting. A link that was up and then dropped is
+dialled again with a backoff (`RETRY_DELAYS_MS`), except after 4000 and 4002, where
+coming back would only repeat the problem.
+
+A client checks that a quiet link is alive by sending a `msg` addressed to its own
+id every 20 s and expecting it back, so `TableRoom` must keep delivering those.
 
 ## Restricting origins
 

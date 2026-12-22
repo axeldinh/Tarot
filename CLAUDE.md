@@ -121,6 +121,12 @@ several commits before anyone looked at its conclusion.
   (game < screen < sheet) because React runs child effects first. Android's hardware key
   reaches it through `@capacitor/app`; with no handler (the home screen) the app is left to close.
   Don't use in-page `#anchor` navigation: it adds history entries the back stack would consume.
+- **A backgrounded phone loses its WebSocket, or the whole page.** `RelayTransport` redials until
+  closed on purpose and shows the layers above only `peer-left` / `peer-joined`; `TableClient`
+  answers `peer-joined` from `HOST` by reclaiming its seat with its token. `state/wake.ts` prods it
+  when the page is visible again, because a dead socket can still read as open. Never clear the
+  saved table (`tarot.table.v1`) on a failed attempt: the token in it is the only way back to the
+  seat. Nearby has no such redial yet.
 - The live tally and the bouts tracker (`state/insight.ts`) are worked out from tricks played
   face up and the player's own hand only — what anyone at a real table could count. Keep it
   that way; it must never need anything a `PlayerView` does not carry.

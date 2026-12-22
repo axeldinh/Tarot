@@ -61,6 +61,8 @@ class FakeRoom {
   join(socket: FakeRelaySocket, role: 'host' | 'guest'): string {
     const id = this.assignId(role);
     this.peers.set(id, socket);
+    // Before the welcome: a client may answer it on the spot.
+    socket.id = id;
     socket.deliver({ t: 'welcome', id });
     this.broadcast({ t: 'peer-joined', id }, id);
     return id;
@@ -71,7 +73,7 @@ class FakeRoom {
       this.guestCounter += 1;
       return `g${this.guestCounter}`;
     }
-    if (this.hostId !== null) this.peers.get(this.hostId)?.close();
+    if (this.hostId !== null) this.peers.get(this.hostId)?.close(4000);
     this.hostId = 'host';
     return 'host';
   }
@@ -115,15 +117,16 @@ export class FakeRelaySocket implements RelaySocket {
   readyState = 0;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event?: { code?: number }) => void) | null = null;
   onerror: (() => void) | null = null;
   closed = false;
-  private id: string | null = null;
+  /** @internal set by the room. */
+  id: string | null = null;
   private room: FakeRoom | null = null;
 
   attach(room: FakeRoom, role: 'host' | 'guest'): void {
     this.room = room;
-    this.id = room.join(this, role);
+    room.join(this, role);
   }
 
   /** @internal delivered by the room this socket is sitting in. */
@@ -142,11 +145,11 @@ export class FakeRelaySocket implements RelaySocket {
     this.room.receive(this.id, data);
   }
 
-  close(): void {
+  close(code?: number): void {
     if (this.closed) return;
     this.closed = true;
     this.readyState = 3;
     if (this.room && this.id !== null) this.room.leave(this.id);
-    this.onclose?.();
+    this.onclose?.({ code });
   }
 }

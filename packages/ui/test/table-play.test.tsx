@@ -544,6 +544,49 @@ describe('reconnecting to a table over the relay', () => {
     resumed.close();
   });
 
+  it('keeps the seat when the first try fails, and gets it back on the next', async () => {
+    const store = installStorage();
+    const relay = new FakeRelay();
+    const { hostOnlineTable, joinOnlineTable } = await import('../src/state/useTableGame.ts');
+    const hosted = await hostOnlineTable({
+      relayUrl: relay.url,
+      playerCount: 3,
+      tableName: 'Chez Ana',
+      yourName: 'Ana',
+      level: 'debutant',
+      seed: 7,
+      socketFactory: relay.factory,
+    });
+    const code = hosted.server?.host.getSession().id as string;
+    const ben = await joinOnlineTable({ relayUrl: relay.url, code, yourName: 'Ben', socketFactory: relay.factory });
+    const { token, session } = ben.client.getState();
+    ben.close();
+    store.setItem(
+      'tarot.table.v1',
+      JSON.stringify({ role: 'guest', code, yourName: 'Ben', token, playerCount: 3, session }),
+    );
+
+    // Back from another app, before the phone has found its network again.
+    let offline = true;
+    const factory: typeof relay.factory = (url) => {
+      const socket = relay.factory(url);
+      if (offline) queueMicrotask(() => socket.onerror?.());
+      if (offline) (socket as { closed?: boolean }).closed = true;
+      return socket;
+    };
+    render(<App initialSaved={null} nearby={null} relayUrl={relay.url} relaySocketFactory={factory} />);
+    const again = await waitFor(() => screen.getByRole('button', { name: 'Réessayer' }));
+    expect(store.getItem('tarot.table.v1')).toBeTruthy();
+
+    offline = false;
+    await act(async () => {
+      fireEvent.click(again);
+    });
+    await waitFor(() => expect(screen.getByText('Salon')).toBeTruthy());
+    expect(hosted.server?.host.getSession().seats[1]).toMatchObject({ name: 'Ben', connected: true });
+    hosted.close();
+  });
+
   it('clears what is on disk when the player leaves on purpose', async () => {
     const store = installStorage();
     const relay = new FakeRelay();

@@ -50,7 +50,11 @@ export class TableServer {
   private receive(from: PeerId, message: ClientMessage): void {
     switch (message.type) {
       case 'join': {
-        const result = this.host.join(message.join);
+        // A guest asks again whenever the host comes back into reach, which can
+        // cross with its first request: one connection never gets two seats.
+        const held = this.seatOf.get(from);
+        const token = message.join.token ?? (held === undefined ? null : this.host.tokenOf(held));
+        const result = this.host.join({ ...message.join, ...(token ? { token } : {}) });
         if ('code' in result) {
           this.refuse(from, result);
           return;

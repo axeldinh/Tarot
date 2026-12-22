@@ -18,6 +18,8 @@ export interface ClientState {
   session: SessionSnapshot | null;
   /** The last thing the host refused, for the one-line reason in the UI. */
   rejection: { code: string; message: string } | null;
+  /** The table is out of reach for now, and the link is being re-established. */
+  reconnecting?: boolean;
 }
 
 const EMPTY: ClientState = {
@@ -36,15 +38,36 @@ export class TableClient {
   private readonly transport: Transport;
   private state: ClientState = EMPTY;
   private readonly listeners = new Set<() => void>();
-  private readonly off: () => void;
+  private readonly join: JoinRequest;
+  private readonly unsubscribe: (() => void)[];
   private readonly reactionListeners = new Set<(seat: number, id: ReactionId) => void>();
 
   constructor(transport: Transport, join: JoinRequest) {
     this.transport = transport;
-    this.off = this.transport.on('message', (_from, message) =>
-      this.receive(message as ServerMessage),
-    );
+    this.join = join;
+    this.unsubscribe = [
+      this.transport.on('message', (_from, message) => this.receive(message as ServerMessage)),
+      // The host went out of reach and is back: either of us may have been the
+      // one that dropped, and the host may even be a freshly reloaded page, so
+      // sit down again rather than assume it still knows this connection.
+      this.transport.on('peer-joined', (peer) => {
+        if (peer === HOST) this.rejoin();
+      }),
+      this.transport.on('peer-left', (peer) => {
+        if (peer !== HOST) return;
+        this.state = { ...this.state, reconnecting: true };
+        this.emit();
+      }),
+    ];
     this.send({ type: 'join', join });
+  }
+
+  private rejoin(): void {
+    const { seat, token } = this.state;
+    this.send({
+      type: 'join',
+      join: token === null || seat === null ? this.join : { name: this.join.name, token, seat },
+    });
   }
 
   /** The seat this client holds. Null until the host has answered. */
@@ -55,7 +78,13 @@ export class TableClient {
   private receive(message: ServerMessage): void {
     switch (message.type) {
       case 'seated':
-        this.state = { ...this.state, seat: message.seat, token: message.token, rejection: null };
+        this.state = {
+          ...this.state,
+          seat: message.seat,
+          token: message.token,
+          rejection: null,
+          reconnecting: false,
+        };
         break;
       case 'view':
         if (message.seat !== this.state.seat) return;
@@ -144,7 +173,7 @@ export class TableClient {
   }
 
   close(): void {
-    this.off();
+    for (const off of this.unsubscribe) off();
     this.transport.close();
   }
 }
